@@ -600,6 +600,13 @@ export type ArtexNotificationType =
    */
   | "platform_school_review_requested"
   /**
+   * A visitor reported content on a school org's page (docs/content-reports.md).
+   * Sent to the school's referent teacher only, in the Inbox; uncatalogued so it
+   * cannot be switched off. Fixed words and the reason, never the reporter's
+   * words, address or identity; carries a url to the school's own page.
+   */
+  | "school_content_reported"
+  /**
    * A work went public for the first time. Sent to every platform admin but
    * the one who published it; uncatalogued like the other platform-admin
    * alerts; carries a url to the work's /art/ page.
