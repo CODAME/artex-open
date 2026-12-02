@@ -454,6 +454,8 @@ export type ArtexNotificationType =
   | "subscription_refund_issued"
   /** The organization cancelled this member's membership, ending at period end (to the member, #3894). */
   | "membership_cancelled_by_org"
+  /** The organization added this person to a program for free, a comped membership (to the member). */
+  | "membership_comped_by_org"
   // Org / lifecycle
   | "org_vote_closed"
   /** A vote this person may cast a ballot in has opened. */
