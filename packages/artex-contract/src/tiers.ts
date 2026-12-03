@@ -442,9 +442,91 @@ export const EARLY_ADOPTER_RATES: Partial<Record<CanonicalArtexTierId, ArtexTier
   // table. See docs/collection-tier-definition.md.
 };
 
-/** The standard (non-held) rate for a tier, read from the tier table. */
-export function standardTierRate(tierId: ArtexTierId): ArtexTierRate {
-  const tier = ARTEX_TIERS[normalizeTierId(tierId)];
+// ---------------------------------------------------------------------------
+// Scheduled list-price changes — a new price takes effect on a date, never on
+// a merge, and never on anyone already subscribed.
+// ---------------------------------------------------------------------------
+
+/**
+ * A list price that replaces the tier table's from `effectiveFromMs` on.
+ *
+ * `effectiveFromMs: null` means approved and staged, NOT active: every reader
+ * keeps the tier table's price until a reviewed change sets the date. That is
+ * the "controlled effective date" (docs/pricing-business-model-v2.md R18): the
+ * new number can be reviewed, tested and shown in staging long before it can
+ * reach a checkout.
+ *
+ * What a change never does: move an existing subscription. A Stripe Price is
+ * immutable and cached under its amount (`tierStripePriceKey`), so a new list
+ * price mints a new Price for NEW checkouts only, and a subscriber stays on the
+ * Price they bought until they change plan themselves.
+ *
+ * Mirrored in `.services/artex-platform-api/tierBilling.mjs`
+ * (`SCHEDULED_TIER_PRICING`, drift-tested against this file).
+ */
+export interface ScheduledTierRate {
+  tierId: CanonicalArtexTierId;
+  rate: ArtexTierRate;
+  /** Epoch ms the price applies from; null = staged, not active. */
+  effectiveFromMs: number | null;
+  /** Who decided it and when, for the reader of this table. */
+  decision: string;
+}
+
+export const SCHEDULED_TIER_RATES: readonly ScheduledTierRate[] = [
+  {
+    tierId: "stage",
+    rate: { monthlyPriceCents: 4900, annualPriceCents: 49000 },
+    // Staged: set the date in a reviewed change to activate (both mirrors).
+    effectiveFromMs: null,
+    decision: "Workspace 49/mo · 490/yr, the room for affiliate incentives (Bruno, 2026-12-03, R18)",
+  },
+];
+
+/**
+ * The scheduled entry in force for a tier at `nowMs`, or null when none is: the
+ * latest dated entry at or before `nowMs`. Takes the table as an argument so the
+ * activation path is testable while the real table has no date set.
+ */
+export function scheduledTierRateAt(
+  entries: readonly ScheduledTierRate[],
+  tierId: CanonicalArtexTierId,
+  nowMs: number,
+): ScheduledTierRate | null {
+  let best: ScheduledTierRate | null = null;
+  for (const entry of entries) {
+    if (entry.tierId !== tierId || entry.effectiveFromMs === null || entry.effectiveFromMs > nowMs) continue;
+    if (best === null || (best.effectiveFromMs ?? 0) < entry.effectiveFromMs) best = entry;
+  }
+  return best;
+}
+
+/**
+ * The next dated price change for a tier after `nowMs`, or null. A staged entry
+ * with no date is not "upcoming": nothing can be promised about a date nobody
+ * has set.
+ */
+export function upcomingTierRateChange(tierId: ArtexTierId, nowMs: number): ScheduledTierRate | null {
+  const id = normalizeTierId(tierId);
+  let next: ScheduledTierRate | null = null;
+  for (const entry of SCHEDULED_TIER_RATES) {
+    if (entry.tierId !== id || entry.effectiveFromMs === null || entry.effectiveFromMs <= nowMs) continue;
+    if (next === null || entry.effectiveFromMs < (next.effectiveFromMs ?? Infinity)) next = entry;
+  }
+  return next;
+}
+
+/**
+ * The standard (non-held) list rate for a tier at `nowMs`: the latest scheduled
+ * change in force, else the tier table. Every price a person is shown or a new
+ * checkout charges reads this, never `ARTEX_TIERS[...].monthlyPriceMinCents`
+ * directly, so activating a change is one date in one table.
+ */
+export function standardTierRate(tierId: ArtexTierId, nowMs: number = Date.now()): ArtexTierRate {
+  const id = normalizeTierId(tierId);
+  const scheduled = scheduledTierRateAt(SCHEDULED_TIER_RATES, id, nowMs);
+  if (scheduled) return { ...scheduled.rate };
+  const tier = ARTEX_TIERS[id];
   return {
     monthlyPriceCents: tier.monthlyPriceMinCents,
     annualPriceCents: tier.annualPriceMinCents,

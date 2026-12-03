@@ -9,6 +9,9 @@ import {
   normalizeTierId,
   resolveEffectiveTierId,
   standardTierRate,
+  SCHEDULED_TIER_RATES,
+  upcomingTierRateChange,
+  scheduledTierRateAt,
   tierAllows,
   tierLimit,
   type ArtexTierId,
@@ -204,5 +207,50 @@ describe("early adopter rates", () => {
 
   it("resolves the venue alias when reading rates", () => {
     expect(standardTierRate("venue")).toEqual(standardTierRate("stage"));
+  });
+});
+
+describe("scheduled list-price changes (R18)", () => {
+  const T0 = Date.UTC(2026, 11, 3);
+
+  it("stages Workspace at 49/mo and 490/yr with no effective date", () => {
+    const stage = SCHEDULED_TIER_RATES.find((entry) => entry.tierId === "stage");
+    expect(stage?.rate).toEqual({ monthlyPriceCents: 4900, annualPriceCents: 49000 });
+    // Staged, not active. Setting this date is the activation, in a reviewed change.
+    expect(stage?.effectiveFromMs).toBeNull();
+  });
+
+  it("keeps charging the tier table while a change is staged", () => {
+    expect(standardTierRate("stage", T0)).toEqual({ monthlyPriceCents: 2900, annualPriceCents: 30000 });
+    expect(standardTierRate("venue", T0)).toEqual(standardTierRate("stage", T0));
+    expect(upcomingTierRateChange("stage", T0)).toBeNull();
+  });
+
+  it("leaves Studio and Collection where they are (separate approval)", () => {
+    expect(SCHEDULED_TIER_RATES.some((entry) => entry.tierId === "studio" || entry.tierId === "collection")).toBe(false);
+    expect(standardTierRate("studio", T0)).toEqual({ monthlyPriceCents: 1200, annualPriceCents: 12000 });
+    expect(standardTierRate("collection", T0)).toEqual({ monthlyPriceCents: 900, annualPriceCents: 9000 });
+  });
+
+  it("never schedules a price for a tier with no self-serve checkout", () => {
+    for (const entry of SCHEDULED_TIER_RATES) {
+      expect(["studio", "stage", "collection"]).toContain(entry.tierId);
+      expect(Number.isInteger(entry.rate.monthlyPriceCents) && entry.rate.monthlyPriceCents > 0).toBe(true);
+      expect(Number.isInteger(entry.rate.annualPriceCents) && entry.rate.annualPriceCents > 0).toBe(true);
+    }
+  });
+
+  it("activates a dated change at its moment, and the latest dated change wins", () => {
+    const at = Date.UTC(2027, 0, 1);
+    const later = Date.UTC(2027, 6, 1);
+    const entries = [
+      { tierId: "stage" as const, rate: { monthlyPriceCents: 4900, annualPriceCents: 49000 }, effectiveFromMs: at, decision: "a" },
+      { tierId: "stage" as const, rate: { monthlyPriceCents: 5900, annualPriceCents: 59000 }, effectiveFromMs: later, decision: "b" },
+      { tierId: "stage" as const, rate: { monthlyPriceCents: 9900, annualPriceCents: 99000 }, effectiveFromMs: null, decision: "staged" },
+    ];
+    expect(scheduledTierRateAt(entries, "stage", at - 1)).toBeNull();
+    expect(scheduledTierRateAt(entries, "stage", at)?.decision).toBe("a");
+    expect(scheduledTierRateAt(entries, "stage", later + 1)?.decision).toBe("b");
+    expect(scheduledTierRateAt(entries, "studio", later + 1)).toBeNull();
   });
 });

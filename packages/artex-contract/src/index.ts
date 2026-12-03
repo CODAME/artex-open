@@ -7,6 +7,7 @@ export * from "./ai/policy";
 export * from "./ai/suggestionLifecycle";
 export * from "./ai/suggestionAttribution";
 export * from "./tiers";
+export * from "./affiliates";
 export * from "./broadcastBands";
 export * from "./matchboxAsks";
 export * from "./screenQuestionBands";

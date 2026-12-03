@@ -219,7 +219,7 @@ export function resolvePlanState(input: PlanStateInput, nowMs: number): PlanStat
   const heldApplies = isHeldPriceActive(input.heldPrice, paidTierId, nowMs);
   const priceHeld = heldApplies ? (input.heldPrice as HeldPrice) : null;
 
-  const standardRate = standardTierRate(paidTierId);
+  const standardRate = standardTierRate(paidTierId, nowMs);
   const currentRate: ArtexTierRate = priceHeld
     ? { monthlyPriceCents: priceHeld.monthlyPriceCents, annualPriceCents: priceHeld.annualPriceCents }
     : standardRate;

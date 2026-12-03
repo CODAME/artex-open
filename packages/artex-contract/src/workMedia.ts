@@ -88,6 +88,30 @@ export const workMediaOrientation = (width: unknown, height: unknown): WorkMedia
   return ratio > 1 ? "landscape" : "portrait";
 };
 
+/**
+ * What a photo's own file said about how it was made (docs/asset-metadata-at-import.md,
+ * "Capture details"): read in the browser at upload, before the hosted copy
+ * is stripped of its metadata. Never a GPS position, a serial number, an
+ * owner name or the time it was taken: those are never read. Kept on the
+ * work's private record; the public page shows it only while the item's
+ * `showCapture` is true.
+ */
+export interface WorkMediaCapture {
+  /** Make and model, as one name ("FUJIFILM X-T5"). */
+  camera?: string;
+  lens?: string;
+  focalLengthMm?: number;
+  /** The aperture's f-number (2.8 for f/2.8). */
+  fNumber?: number;
+  exposureSec?: number;
+  iso?: number;
+  /** The file carried a Content Credentials (C2PA) manifest. Its signature is not checked. */
+  contentCredentials?: boolean;
+}
+
+/** The longest camera or lens name kept. */
+export const WORK_MEDIA_CAPTURE_TEXT_MAX = 80;
+
 export interface WorkMediaItem {
   /** Stable across reorders. */
   id: string;
@@ -126,6 +150,10 @@ export interface WorkMediaItem {
   focus?: { x: number; y: number };
   /** Import provenance: where the item was found. */
   sourceUrl?: string | null;
+  /** Photos only: what the file said about how it was made. Private until `showCapture`. */
+  capture?: WorkMediaCapture;
+  /** The artist chose to show `capture` on the work's page. Absent is hidden. */
+  showCapture?: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -153,6 +181,34 @@ export const readWorkMediaFocus = (value: unknown): { x: number; y: number } | u
   const unit = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
   if (!unit(x) || !unit(y)) return undefined;
   return { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
+};
+
+const inRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+
+const roundTo = (value: number, places: number): number => {
+  const factor = 10 ** places;
+  return Math.round(value * factor) / factor;
+};
+
+/**
+ * Capture details as the contract stores them: names trimmed and clamped,
+ * numbers inside what a camera can record, rounded; anything else left out.
+ * Undefined when nothing readable remains.
+ */
+export const readWorkMediaCapture = (value: unknown): WorkMediaCapture | undefined => {
+  if (!isRecord(value)) return undefined;
+  const capture: WorkMediaCapture = {};
+  for (const key of ["camera", "lens"] as const) {
+    const text = textOrNull(value[key]);
+    if (text) capture[key] = text.slice(0, WORK_MEDIA_CAPTURE_TEXT_MAX).trim();
+  }
+  if (inRange(value.focalLengthMm, 0.1, 5000)) capture.focalLengthMm = roundTo(value.focalLengthMm, 1);
+  if (inRange(value.fNumber, 0.5, 256)) capture.fNumber = roundTo(value.fNumber, 1);
+  if (inRange(value.exposureSec, 0.000001, 86400)) capture.exposureSec = roundTo(value.exposureSec, 9);
+  if (inRange(value.iso, 1, 10_000_000)) capture.iso = Math.round(value.iso);
+  if (value.contentCredentials === true) capture.contentCredentials = true;
+  return Object.keys(capture).length > 0 ? capture : undefined;
 };
 
 const positiveIntOrUndefined = (value: unknown): number | undefined =>
@@ -234,6 +290,11 @@ export const readWorkMediaItem = (value: unknown): WorkMediaItem | null => {
   if (value.isCover === true) item.isCover = true;
   const focus = kind === "embed" ? undefined : readWorkMediaFocus(value.focus);
   if (focus) item.focus = focus;
+  const capture = kind === "image" ? readWorkMediaCapture(value.capture) : undefined;
+  if (capture) {
+    item.capture = capture;
+    if (value.showCapture === true) item.showCapture = true;
+  }
   return item;
 };
 
