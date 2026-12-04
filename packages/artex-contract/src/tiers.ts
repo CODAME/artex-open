@@ -83,7 +83,9 @@ const GIB = 1024 ** 3;
 // the two can never drift apart.
 const STAGE_FEATURES: ArtexTierFeatures = {
   maxPublishedPackages: 50,
-  maxInstallations: 5,
+  // One Display included; more are bought one at a time (R19, owner decision,
+  // Bruno, 2026-12-04; displayPacks.ts).
+  maxInstallations: 1,
   attributionRequired: false,
   supportLevel: "email",
   hardwareBundle: false,
@@ -143,6 +145,9 @@ export const ARTEX_TIERS: Record<ArtexTierId, ArtexTierDefinition> = {
     payWhatYouWant: false,
     features: {
       maxPublishedPackages: 25,
+      // One PERSONAL Display: plays only works the artist made or owns, never
+      // an organization's (owner decision, Bruno, 2026-12-04; R20). Not an org
+      // allowance: `tierBilling.mjs` keeps Studio at 0 for org claims.
       maxInstallations: 1,
       attributionRequired: true,
       supportLevel: "community",
@@ -204,10 +209,16 @@ export const ARTEX_TIERS: Record<ArtexTierId, ArtexTierDefinition> = {
   },
   enterprise: {
     id: "enterprise",
-    name: "ARTEX Complete",
+    name: "ARTEX Productions",
     description: "Full-service installation with hardware and curation",
     monthlyPriceMinCents: 0,
-    annualPriceMinCents: 1600000,
+    // The internal yearly software-licence floor, €2,990, in EUR minor units
+    // (owner decision, Bruno, 2026-12-03; COMPLETE_LICENCE_FLOOR below). Never
+    // shown publicly (Productions reads "Custom pricing") and not enforced by any
+    // checkout: Productions is quoted per organization and invoiced by an admin.
+    // Sold as ARTEX Productions since 2026-12-03 (formerly ARTEX Complete); the
+    // tier id stays "enterprise".
+    annualPriceMinCents: 299000,
     payWhatYouWant: false,
     features: {
       maxPublishedPackages: -1,
@@ -477,9 +488,10 @@ export const SCHEDULED_TIER_RATES: readonly ScheduledTierRate[] = [
   {
     tierId: "stage",
     rate: { monthlyPriceCents: 4900, annualPriceCents: 49000 },
-    // Staged: set the date in a reviewed change to activate (both mirrors).
-    effectiveFromMs: null,
-    decision: "Workspace 49/mo · 490/yr, the room for affiliate incentives (Bruno, 2026-12-03, R18)",
+    // 2026-12-03T00:00:00Z, activated for new subscriptions (Bruno, 2026-12-03, #7543).
+    // A plain number so the mirror in tierBilling.mjs can be drift-tested.
+    effectiveFromMs: 1796256000000,
+    decision: "Workspace 49/mo · 490/yr, the room for affiliate incentives (Bruno, 2026-12-03, R18); effective 2026-12-03",
   },
 ];
 
@@ -563,3 +575,17 @@ export function isEarlyAdopterEligible(tierId: ArtexTierId): boolean {
   return earlyAdopterRate(tierId) !== null;
 }
 
+
+/**
+ * ARTEX Productions' internal yearly software-licence floor (owner decision,
+ * Bruno, 2026-12-03; the offer was called ARTEX Complete until that day, and
+ * this constant keeps the old name). It applies only when a proposal includes
+ * the optional licence line: EUR, €2,990. A reference for whoever quotes a Productions
+ * proposal, applied to the licence line only. It is never published, never a
+ * public minimum, and does not reprice any existing agreement.
+ * docs/plans/complete-commercial-model-plan.md.
+ */
+export const COMPLETE_LICENCE_FLOOR = Object.freeze({
+  currency: "eur",
+  annualMinorUnits: ARTEX_TIERS.enterprise.annualPriceMinCents,
+} as const);

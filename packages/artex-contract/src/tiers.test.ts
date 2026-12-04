@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ARTEX_TIERS,
+  COMPLETE_LICENCE_FLOOR,
   EARLY_ADOPTER_HOLD_YEARS,
   EARLY_ADOPTER_RATES,
   earlyAdopterHoldUntil,
@@ -38,7 +39,8 @@ describe("ARTEX_TIERS table", () => {
     expect(ARTEX_TIERS.stage.annualPriceMinCents).toBe(30000);
     expect(ARTEX_TIERS.collection.monthlyPriceMinCents).toBe(900);
     expect(ARTEX_TIERS.collection.annualPriceMinCents).toBe(9000);
-    expect(ARTEX_TIERS.enterprise.annualPriceMinCents).toBe(1600000);
+    expect(ARTEX_TIERS.enterprise.annualPriceMinCents).toBe(299000);
+    expect(COMPLETE_LICENCE_FLOOR).toEqual({ currency: "eur", annualMinorUnits: 299000 });
   });
 
   it("keeps Studio and Collection at ten months, and Workspace at 25 per month annually", () => {
@@ -164,7 +166,7 @@ describe("resolveEffectiveTierId (grandfather grace)", () => {
 describe("tierLimit", () => {
   it("returns numeric capacities including the new quotas", () => {
     expect(tierLimit("studio", "maxPublishedPackages")).toBe(25);
-    expect(tierLimit("stage", "maxInstallations")).toBe(5);
+    expect(tierLimit("stage", "maxInstallations")).toBe(1);
     expect(tierLimit("studio", "aiGenerationQuota")).toBe(200);
     expect(tierLimit("enterprise", "storageQuotaBytes")).toBe(-1);
   });
@@ -211,25 +213,36 @@ describe("early adopter rates", () => {
 });
 
 describe("scheduled list-price changes (R18)", () => {
-  const T0 = Date.UTC(2026, 11, 3);
+  const T0 = Date.UTC(2026, 11, 2);
 
-  it("stages Workspace at 49/mo and 490/yr with no effective date", () => {
+  // Owner decision (Bruno, 2026-12-03, #7543): active from 2026-12-03T00:00:00Z.
+  const EFFECTIVE = Date.UTC(2026, 11, 3);
+
+  it("activates Workspace at 49/mo and 490/yr from 2026-12-03T00:00:00Z", () => {
     const stage = SCHEDULED_TIER_RATES.find((entry) => entry.tierId === "stage");
     expect(stage?.rate).toEqual({ monthlyPriceCents: 4900, annualPriceCents: 49000 });
-    // Staged, not active. Setting this date is the activation, in a reviewed change.
-    expect(stage?.effectiveFromMs).toBeNull();
+    expect(stage?.effectiveFromMs).toBe(EFFECTIVE);
   });
 
-  it("keeps charging the tier table while a change is staged", () => {
+  it("keeps the tier table's 29/300 until the moment, and says what is coming", () => {
     expect(standardTierRate("stage", T0)).toEqual({ monthlyPriceCents: 2900, annualPriceCents: 30000 });
+    expect(standardTierRate("stage", EFFECTIVE - 1)).toEqual({ monthlyPriceCents: 2900, annualPriceCents: 30000 });
     expect(standardTierRate("venue", T0)).toEqual(standardTierRate("stage", T0));
-    expect(upcomingTierRateChange("stage", T0)).toBeNull();
+    expect(upcomingTierRateChange("stage", T0)?.effectiveFromMs).toBe(EFFECTIVE);
+  });
+
+  it("charges a new Workspace subscription 49/490 from the moment on", () => {
+    expect(standardTierRate("stage", EFFECTIVE)).toEqual({ monthlyPriceCents: 4900, annualPriceCents: 49000 });
+    expect(standardTierRate("venue", EFFECTIVE)).toEqual(standardTierRate("stage", EFFECTIVE));
+    expect(upcomingTierRateChange("stage", EFFECTIVE)).toBeNull();
   });
 
   it("leaves Studio and Collection where they are (separate approval)", () => {
     expect(SCHEDULED_TIER_RATES.some((entry) => entry.tierId === "studio" || entry.tierId === "collection")).toBe(false);
     expect(standardTierRate("studio", T0)).toEqual({ monthlyPriceCents: 1200, annualPriceCents: 12000 });
     expect(standardTierRate("collection", T0)).toEqual({ monthlyPriceCents: 900, annualPriceCents: 9000 });
+    expect(standardTierRate("studio", EFFECTIVE)).toEqual(standardTierRate("studio", T0));
+    expect(standardTierRate("collection", EFFECTIVE)).toEqual(standardTierRate("collection", T0));
   });
 
   it("never schedules a price for a tier with no self-serve checkout", () => {

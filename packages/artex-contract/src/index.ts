@@ -11,6 +11,7 @@ export * from "./affiliates";
 export * from "./broadcastBands";
 export * from "./matchboxAsks";
 export * from "./screenQuestionBands";
+export * from "./displayPacks";
 export * from "./feeSchedule";
 export * from "./creditLedger";
 export * from "./entitlement";

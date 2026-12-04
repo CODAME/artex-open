@@ -75,7 +75,8 @@ export interface CreditLedgerEntry extends CreditHolderRef {
   currency: string;
   /**
    * Machine reason slug for the audit trail (e.g. "referral_conversion",
-   * "welcome_credit", "checkout_redemption", "ttl_expiry", "refund_clawback").
+   * "welcome_credit", "checkout_redemption", "renewal_redemption", "ttl_expiry",
+   * "refund_clawback").
    */
   reason: string;
   /**

@@ -17,7 +17,7 @@ describe("tier table the Artist floor is measured against (R13)", () => {
     const f = (id: ArtexTierId) => ARTEX_TIERS[id].features;
     expect([f("free").maxPublishedPackages, f("free").aiGenerationQuota, f("free").broadcastSendReach]).toEqual([1, 0, 100]);
     expect([f("studio").maxPublishedPackages, f("studio").aiGenerationQuota, f("studio").maxInstallations, f("studio").broadcastSendReach]).toEqual([25, 200, 1, 250]);
-    expect([f("stage").maxPublishedPackages, f("stage").aiGenerationQuota, f("stage").maxInstallations, f("stage").orgSeats, f("stage").broadcastSendReach]).toEqual([50, 500, 5, 10, 1000]);
+    expect([f("stage").maxPublishedPackages, f("stage").aiGenerationQuota, f("stage").maxInstallations, f("stage").orgSeats, f("stage").broadcastSendReach]).toEqual([50, 500, 1, 10, 1000]); // one Display since 2026-12-04 (R19)
     expect([f("collection").maxPublishedPackages, f("collection").aiGenerationQuota, f("collection").broadcastSendReach]).toEqual([1, 0, 100]);
     expect(f("enterprise").maxPublishedPackages).toBe(-1);
   });
