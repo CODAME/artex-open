@@ -19,6 +19,7 @@
     "./shared-licenses": "./src/sharedShaderLicenses.ts",
     "./hidden-builtin-shaders": "./src/hiddenBuiltinShaders.ts",
     "./tsl": "./src/tsl/index.ts",
+    "./tsl/living-field": "./src/tsl/graphs/livingField.ts",
     "./tsl-script-ids": "./src/tsl/scriptIds.ts",
     "./reuse-licenses": "./src/reuseLicenses.ts"
   },
