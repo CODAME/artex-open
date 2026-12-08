@@ -602,6 +602,13 @@ export type ArtexNotificationType =
    */
   | "platform_school_review_requested"
   /**
+   * An org asked for a name under codame.com, which a platform admin approves
+   * (custom-domain-platform-feature.md, "Vanity names under codame.com").
+   * Sent to every platform admin but the asker; uncatalogued like the other
+   * platform-admin notices. Carries a url to the org's Domains tab.
+   */
+  | "platform_custom_domain_approval"
+  /**
    * A visitor reported content on a school org's page (docs/content-reports.md).
    * Sent to the school's referent teacher only, in the Inbox; uncatalogued so it
    * cannot be switched off. Fixed words and the reason, never the reporter's
