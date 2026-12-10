@@ -67,11 +67,15 @@ export function stubLiveVectors(): Pick<TslPassInputs, "liveVec2" | "liveVec3"> 
     liveVec2(name, initial = [0, 0]) {
       const node = vectors.get(name) ?? uniform(new Vector2(...initial));
       vectors.set(name, node);
+      // TSL's `uniform` factory returns a valid node without `new`.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
       return node as ReturnType<TslPassInputs["liveVec2"]>;
     },
     liveVec3(name, initial = [0, 0, 0]) {
       const node = vectors.get(name) ?? uniform(new Vector3(...initial));
       vectors.set(name, node);
+      // TSL's `uniform` factory returns a valid node without `new`.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
       return node as ReturnType<TslPassInputs["liveVec3"]>;
     },
   };

@@ -24,7 +24,7 @@
     "./reuse-licenses": "./src/reuseLicenses.ts"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.3",
+    "@changesets/cli": "^3.1.0",
     "three": "^0.187.0"
   },
   "peerDependencies": {
