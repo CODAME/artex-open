@@ -32,6 +32,8 @@ export const MOTION_GRID_TSL_SCRIPT_ID = "motion-grid-tsl";
 /** The Touch Grid graph's `scriptId`. Referenced by stored piece configs — never change it. */
 export const TOUCH_GRID_TSL_SCRIPT_ID = "touch-grid-tsl";
 
+export const FOG_WINDOW_TSL_SCRIPT_ID = "fog-window-tsl";
+
 /** The Identity Echo graph's `scriptId` (TSL port of `identity-echo-artex`). Never change it. */
 export const IDENTITY_ECHO_TSL_SCRIPT_ID = "identity-echo-tsl";
 

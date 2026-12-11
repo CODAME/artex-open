@@ -12,6 +12,7 @@
 import type { TslGraphEntry, TslGraphFactory } from "@artex/contract/tsl";
 import { FLOW_FIELD_TSL_GRAPH } from "./graphs/flowField";
 import { MOTION_GRID_TSL_GRAPH } from "./graphs/motionGrid";
+import { FOG_WINDOW_TSL_GRAPH } from "./graphs/fogWindow";
 import { TOUCH_GRID_TSL_GRAPH } from "./graphs/touchGrid";
 import { IDENTITY_ECHO_TSL_GRAPH } from "./graphs/identityEcho";
 import { FLOWER_SDF_TSL_GRAPH } from "./graphs/flowerSdf";
@@ -26,6 +27,7 @@ export const BUILTIN_TSL_GRAPH_LIBRARY: readonly TslGraphEntry[] = [
   FLOW_FIELD_TSL_GRAPH,
   MOTION_GRID_TSL_GRAPH,
   TOUCH_GRID_TSL_GRAPH,
+  FOG_WINDOW_TSL_GRAPH,
   IDENTITY_ECHO_TSL_GRAPH,
   FLOWER_SDF_TSL_GRAPH,
   REEDED_GLASS_TSL_GRAPH,

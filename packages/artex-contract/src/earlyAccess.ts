@@ -15,9 +15,10 @@
  *    catalog lie and would deindex live pages, which is the soft-404 defect this
  *    codebase has already paid for once.
  * 2. **An org that opts out is not penalized.** `hours: 0` is a first-class
- *    configuration meaning "opens to everyone at once", treated exactly like the
- *    external-ticketing opt-out in R9 — never deprioritized, never hidden, never
- *    nudged.
+ *    configuration meaning "opens to everyone at once": never deprioritized,
+ *    never hidden, never nudged. (It used to cite R9's external ticketing as the
+ *    same treatment; R9 was amended 2026-12-10 so external is no longer
+ *    promoted. Opting out of early access is a native choice and keeps this.)
  *
  * Neutrality (R5): the bounds here are the whole policy, so CODAME's own
  * programs are bound by the same 0-168 range as any other org. There is no
