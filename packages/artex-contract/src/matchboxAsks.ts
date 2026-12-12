@@ -30,6 +30,30 @@ export const MATCHBOX_ASK_ROLES = [
 
 export type MatchboxAskRoleId = (typeof MATCHBOX_ASK_ROLES)[number]["id"];
 
+/**
+ * The kinds of support an Ask may name besides the role ("a space in Milan in
+ * March"): the sponsorship tiers' contribution kinds (support-front-door plan,
+ * S6). Ids MIRROR `CONTRIBUTION_KINDS` in artex-core and the platform API,
+ * whose test reads this file and fails on drift. Optional: an Ask for a person
+ * names none.
+ */
+export const MATCHBOX_ASK_SUPPORT_KINDS = [
+  { id: "money", label: "Money" },
+  { id: "space", label: "Space" },
+  { id: "curation", label: "Curation" },
+  { id: "hardware", label: "Hardware" },
+  { id: "software", label: "Software" },
+  { id: "expertise", label: "Expertise" },
+  { id: "partnership", label: "Partnership" },
+] as const;
+
+export type MatchboxAskSupportKind = (typeof MATCHBOX_ASK_SUPPORT_KINDS)[number]["id"];
+
+/** The label a support kind shows, or null for an unknown id. */
+export const matchboxAskSupportKindLabel = (id: string): string | null => (
+  MATCHBOX_ASK_SUPPORT_KINDS.find((kind) => kind.id === id)?.label ?? null
+);
+
 /** Longest "what for", in characters. */
 export const MATCHBOX_ASK_BODY_MAX_CHARS = 280;
 /** Longest label for the Other role. */
@@ -72,6 +96,8 @@ export interface MatchboxAskView {
   place: MatchboxAskPlace;
   /** A calendar date (YYYY-MM-DD), or null. */
   neededBy: string | null;
+  /** The kinds of support it asks for, in MATCHBOX_ASK_SUPPORT_KINDS order; empty for none. */
+  kinds: MatchboxAskSupportKind[];
   status: MatchboxAskStatus;
   posterName: string | null;
   /** True on the viewer's own Asks. */

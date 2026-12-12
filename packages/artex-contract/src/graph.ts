@@ -211,6 +211,12 @@ export interface PublicWorkCollectionEntry {
    * collection's music as one queue; null when unknown. Absent from an older API.
    */
   contentType?: string | null;
+  /**
+   * A Matchbox feature: another artist's work, placed here on a mutual match.
+   * Always present on a featured work, so its credit is never lost; absent on
+   * the collection owner's own works.
+   */
+  featuredFrom?: { kind: "artist"; name: string; path: string };
 }
 
 /**
