@@ -33,10 +33,10 @@ Run `./scripts/dev.sh` from any worktree to start `apps/creator` on a stable `ht
 
 ## DCO Sign-off
 
-Every commit that is intended for review should be signed off with the Developer Certificate of Origin:
+If you contribute from outside ARTEX to the open packages (`artex-contract`, `artex-shaders`, `artex-extensions`, `artex-experiments`), sign off every commit you put up for review with the Developer Certificate of Origin:
 
 ```bash
 git commit -s
 ```
 
-The sign-off certifies that you have the right to submit the change under the applicable project license.
+The sign-off certifies that you have the right to submit the change under the applicable project license. Work by the ARTEX team itself (codame.com, and the agents working for it) is the company's own and carries no sign-off (owner decision, Bruno, 2026-12-12).
