@@ -53,7 +53,7 @@ const artexBaseFactory: TslGraphFactory = (inputs) => {
     // and to draw a frame).
     //
     // In the WebGL base pass's uv space: there v grows UP the screen, on the
-    // WebGPU compositor it grows down (motionGrid.ts and touchGrid.ts measured
+    // WebGPU compositor it grows down (motionGrid.ts measured
     // it), and the artwork's texture keeps its top at v = 1 on both. Read in
     // the compositor's own uv, the artwork came out upside down, and every
     // effect's position (flow noise, paint, the face) mirrored.

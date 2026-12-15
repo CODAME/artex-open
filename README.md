@@ -37,5 +37,5 @@ npm test
 
 ## License
 
-Apache License 2.0 — see package-level `LICENSE` files.
-Copyright 2026 CODAME ART + TECH.
+Apache License 2.0 — see [`LICENSE`](./LICENSE) and the package-level `LICENSE` files.
+Copyright 2026 CODAME (codame.com), which builds ARTEX.

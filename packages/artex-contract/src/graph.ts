@@ -682,7 +682,14 @@ export type ArtexNotificationType =
    * for a payout account that is not ready, or ready and waiting for a retry.
    * Carries a url to the Payouts page's Payout setup card.
    */
-  | "platform_payout_holds";
+  | "platform_payout_holds"
+  /**
+   * To platform admins, once per org and payout account: an org paid abroad
+   * had program subscriptions Stripe refused to move to org-collected terms
+   * when its account became active (#8035). They wait for the owner's
+   * migration script, which cancels them and tells each subscriber.
+   */
+  | "platform_org_abroad_migration_held";
 
 export interface ArtexNotification {
   id: string;

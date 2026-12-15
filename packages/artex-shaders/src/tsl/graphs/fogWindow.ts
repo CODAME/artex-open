@@ -32,7 +32,10 @@ export const FOG_WINDOW_TSL_GRAPH: TslGraphEntry = {
       sum = add(sum, source.sample(add(at, mul(shift, delta))).rgb);
     }
     const soft = sum.div(taps + 0.35);
-    const haze = mix(soft, vec3(0.48, 0.63, 0.72), add(0.15, mul(film, 0.32)));
+    // Condensation scatters light rather than tinting it: the artwork lifts
+    // toward a pale, low-contrast grey, thickest where the film is.
+    const scattered = add(mul(soft, 0.82), 0.14);
+    const haze = mix(scattered, vec3(0.76, 0.8, 0.83), add(0.12, mul(film, 0.26)));
 
     // Tiny droplets catch light on one side and bend it away on the other.
     const dropGrid = mul(screen, resolution.div(5));
@@ -40,12 +43,19 @@ export const FOG_WINDOW_TSL_GRAPH: TslGraphEntry = {
     const drop = sub(fract(dropGrid), mix(vec2(0.2), vec2(0.8), hash22(cell)));
     const bead = sub(1, smoothstep(0.07, 0.19, length(mul(drop, vec2(1.25, 0.85)))));
     const rim = mul(mul(bead, smoothstep(0.15, 0.8, hash21(cell))), mul(sub(drop.y, 0.025), 0.64));
+    // A second, finer field of micro-droplets glints in the light.
+    const fineGrid = mul(screen, resolution.div(2.2));
+    const fineCell = floor(fineGrid);
+    const fineDrop = sub(fract(fineGrid), mix(vec2(0.25), vec2(0.75), hash22(fineCell)));
+    const glint = mul(sub(1, smoothstep(0.04, 0.12, length(fineDrop))), mul(smoothstep(0.55, 0.95, hash21(fineCell)), 0.09));
     const grain = mul(sub(hash21(floor(mul(screen, resolution))), 0.5), 0.025);
-    const moisture = add(add(grain, rim), mul(sub(streak, 0.5), 0.063));
-    // Canvas sources keep their top row at v=0, unlike uploaded images.
+    const moisture = add(add(add(grain, rim), glint), mul(sub(streak, 0.5), 0.063));
+    // The wipe mask is uploaded exactly as the artwork is, so it is read at
+    // the same flipped coordinate. Reading it at the raw uv mirrored every
+    // wipe top-to-bottom (a stroke near the top cleared the bottom).
     const roughness = valueNoise2D(mul(screen, vec2(110, 150))).sub(0.5);
     const edgeShift = vec2(roughness, streak.sub(0.5)).mul(5.5).div(resolution);
-    const residual = channels.textures[1].sample(add(screen, edgeShift)).a;
+    const residual = channels.textures[1].sample(add(at, edgeShift)).a;
     // Three full passes leave 0.4³ of the condensation. At that point the
     // exposed artwork is completely clear, while feathered edges still fade.
     const coverage = max(0, sub(residual, 0.07)).div(0.93);
