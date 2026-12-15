@@ -17,6 +17,11 @@ a creator tool for composing artist-authored interactive experiences.
 The packages are synced automatically from the ARTEX monorepo; changes made
 directly here are overwritten by the next sync.
 
+## sndstation viewer
+
+[Build the Procedural Flower viewer](./ports/sndstation/) for the Debian-based
+sndstation launcher, including the Oculus Go Pacific runtime.
+
 ## Contributing
 
 - **Add a shader:** [SHADER_GUIDE.md](./packages/artex-shaders/SHADER_GUIDE.md)

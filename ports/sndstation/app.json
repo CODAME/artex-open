@@ -1,0 +1,5 @@
+{
+  "name": "ARTEX · Procedural Flower",
+  "description": "Explore ARTEX's animated underwater flower.",
+  "exec": ["/usr/lib/artex-sndstation/artex-viewer"]
+}
