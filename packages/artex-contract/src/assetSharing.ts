@@ -190,18 +190,41 @@ export const canPublishAsset = (settings: AssetSharingSettings): boolean =>
  *    the project does not claim to CC-relicense the embedded assets)
  *  - "cc_by_nc_4_0" project → asset must allow non-commercial derivatives
  *    (cc_by_nc_4_0 or cc_by_4_0)
- *  - "cc_by_4_0" project → asset must allow commercial derivatives (cc_by_4_0)
+ *  - "cc_by_4_0" project → asset must allow commercial derivatives
+ *  - an open code licence (MIT, Apache 2.0, BSD 3-Clause, CC0; the library's
+ *    reuse ids, #8091) allows commercial reuse too → the same rule as cc_by_4_0
+ *
+ * An asset allows commercial derivatives when it is cc_by_4_0, an open code
+ * licence, or CC0 / public domain (`cc0-1.0`, `pdm-1.0`: the open-collection
+ * sources in the Studio library).
  */
+/**
+ * The library's open code licences (`ReuseLicenseId` in @artex/shaders), which
+ * a work may state since #8091. Each allows commercial reuse. Kept as plain ids
+ * here: the contract does not import the shaders package.
+ */
+const OPEN_CODE_LICENSE_IDS: ReadonlySet<string> = new Set(["mit", "apache-2.0", "bsd-3-clause", "cc0-1.0"]);
+
+/** Asset licences that allow commercial derivatives (see the rules below). */
+const COMMERCIAL_DERIVATIVE_ASSET_IDS: ReadonlySet<string> = new Set([
+  "cc_by_4_0",
+  ...OPEN_CODE_LICENSE_IDS,
+  "pdm-1.0",
+]);
+
+const allowsCommercialDerivatives = (assetLicense: string | null | undefined): boolean =>
+  typeof assetLicense === "string" && COMMERCIAL_DERIVATIVE_ASSET_IDS.has(assetLicense);
+
 export const checkLicenseCompatibility = (
   projectLicense: string | null | undefined,
   assetLicense: string | null | undefined,
 ): boolean => {
   if (!projectLicense || projectLicense === "all_rights_reserved") return true;
   if (projectLicense === "cc_by_nc_4_0") {
-    return assetLicense === "cc_by_nc_4_0" || assetLicense === "cc_by_4_0";
+    return assetLicense === "cc_by_nc_4_0" || allowsCommercialDerivatives(assetLicense);
   }
-  if (projectLicense === "cc_by_4_0") {
-    return assetLicense === "cc_by_4_0";
+  if (projectLicense === "cc_by_4_0" || OPEN_CODE_LICENSE_IDS.has(projectLicense)) {
+    return allowsCommercialDerivatives(assetLicense);
   }
   // Unknown license → conservative: allow
   return true;
@@ -218,6 +241,9 @@ export const getLicenseIncompatibilityReason = (
   if (checkLicenseCompatibility(projectLicense, assetLicense)) return null;
   if (projectLicense === "cc_by_nc_4_0") {
     return "This project uses a CC BY-NC license but the asset does not allow remixing. Remove the asset or switch to a compatible license.";
+  }
+  if (OPEN_CODE_LICENSE_IDS.has(projectLicense ?? "")) {
+    return "This project uses a license that allows commercial use, but the asset does not allow commercial derivatives. Remove the asset or switch to a compatible license.";
   }
   if (projectLicense === "cc_by_4_0") {
     return "This project uses a CC BY license (commercial use) but the asset does not allow commercial derivatives. Remove the asset or switch to a compatible license.";

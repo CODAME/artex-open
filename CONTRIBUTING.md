@@ -27,7 +27,7 @@ Run `./scripts/dev.sh` from any worktree to start `apps/creator` on a stable `ht
 ## Contribution Model
 
 - Shared layers are licensed under Apache 2.0.
-- Contributors keep rights to their work and contribute it under the package license.
+- Contributors keep rights to their work and contribute it under Apache 2.0 or MIT, their choice. An MIT file carries `SPDX-License-Identifier: MIT` and the contributor's copyright line at its top; a file without one is Apache 2.0. Any other licence (GPL, non-commercial, all rights reserved) stays in the contributor's own repository, not here (owner decision, Bruno, 2026-12-15).
 - ARTEX can use, modify, and evolve accepted contributions within the shared layers.
 - Normal shared-layer work does not require a CLA or NDA.
 

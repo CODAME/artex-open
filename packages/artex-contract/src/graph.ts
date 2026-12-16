@@ -460,6 +460,10 @@ export type ArtexNotificationType =
   | "subscription_refund_issued"
   /** The organization cancelled this member's membership, ending at period end (to the member, #3894). */
   | "membership_cancelled_by_org"
+  // A member's program moved to another org; their membership followed it.
+  | "membership_moved_org"
+  // A program this person follows moved to another org; the follow went with it.
+  | "follow_moved_org"
   /** The organization added this person to a program for free, a comped membership (to the member). */
   | "membership_comped_by_org"
   // Org / lifecycle
@@ -588,6 +592,12 @@ export type ArtexNotificationType =
    * alerts; carries a url to that person's row on the Users page.
    */
   | "platform_registration"
+  /**
+   * A payout run needs a person: it did not start because the ARTEX Stripe
+   * balance was empty, or it ended with transfers not paid (#8094). Sent to
+   * every platform admin, uncatalogued; carries a url to /admin/payouts.
+   */
+  | "platform_payout_run_attention"
   /**
    * Daily rollup to platform admins: how many self-registrations still wait on
    * a reply. Uncatalogued like the per-registration notice; carries a url to
