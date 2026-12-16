@@ -410,6 +410,10 @@ export type ArtexNotificationType =
   | "org_contact_requested"
   /** An org asked this artist for an interview, for a program or the org itself (#7183); answered from the profile. */
   | "org_interview_requested"
+  /** An artist answered an interview the org sent; to its team (interviewAnsweredNotices.mjs). */
+  | "org_interview_answered"
+  /** Your interview answers reached the org that asked; to whoever answered, and their org's staff. */
+  | "org_interview_answers_sent"
   // An imported work moving to the artist who claimed it, and an org taking one
   // back (docs/imported-work-transfer-on-claim.md).
   | "work_transfer_proposed"
