@@ -762,7 +762,7 @@ export interface MediaBlockConfig {
 }
 
 /** Same cap as a work's media list (WORK_MEDIA_MAX_ITEMS). */
-export const MEDIA_BLOCK_MAX_ITEMS = 24;
+export const MEDIA_BLOCK_MAX_ITEMS = 150;
 
 export type MediaBlockItemKind = "image" | "video";
 

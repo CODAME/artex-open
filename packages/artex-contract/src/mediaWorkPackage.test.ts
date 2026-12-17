@@ -10,7 +10,7 @@ import {
   planMediaWorkPackage,
 } from "./mediaWorkPackage";
 import { readCodamePackageArchive } from "./packageContract";
-import { getRenderableComposition } from "./v3/types";
+import { getRenderableComposition, MEDIA_BLOCK_MAX_ITEMS } from "./v3/types";
 import type { MediaBlock } from "./v3/types";
 import { PieceConfigError, validateMediaBlock, validatePieceConfig } from "./v3/validation";
 import type { WorkMediaItem } from "./workMedia";
@@ -226,7 +226,7 @@ describe("validateMediaBlock", () => {
     ["duplicate ids", [{ id: "d", kind: "image", path: "art/a.webp" }, { id: "d", kind: "image", path: "art/b.webp" }]],
     ["an animated video", [{ id: "v", kind: "video", url: "https://cdn.example/v.mp4", animated: true }]],
     ["a bad duration", [{ id: "v", kind: "video", url: "https://cdn.example/v.mp4", durationSec: -1 }]],
-    ["more than 24 items", Array.from({ length: 25 }, (_, i) => ({ id: `i${i}`, kind: "image", path: `art/${i}.webp` }))],
+    [`more than ${String(MEDIA_BLOCK_MAX_ITEMS)} items`, Array.from({ length: MEDIA_BLOCK_MAX_ITEMS + 1 }, (_, i) => ({ id: `i${i}`, kind: "image", path: `art/${i}.webp` }))],
   ])("refuses %s", (_label, items) => {
     expect(code(() => { validateMediaBlock(block(items)); })).toBe("invalid_media_block");
   });

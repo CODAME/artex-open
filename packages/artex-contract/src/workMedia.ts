@@ -19,7 +19,7 @@
 // (scripts/check_workspace_boundaries.mjs).
 
 /** At most this many items are kept on one work. */
-export const WORK_MEDIA_MAX_ITEMS = 24;
+export const WORK_MEDIA_MAX_ITEMS = 150;
 
 export const WORK_MEDIA_KINDS = ["image", "video", "embed"] as const;
 export type WorkMediaKind = (typeof WORK_MEDIA_KINDS)[number];
