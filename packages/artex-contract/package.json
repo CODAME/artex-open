@@ -19,7 +19,8 @@
     "./package-contract": "./src/packageContract.ts",
     "./ai/policy": "./src/ai/policy.ts",
     "./ai/suggestion-lifecycle": "./src/ai/suggestionLifecycle.ts",
-    "./tsl": "./src/tsl.ts"
+    "./tsl": "./src/tsl.ts",
+    "./experience": "./src/experience/index.ts"
   },
   "peerDependencies": {
     "three": "^0.187.0"

@@ -70,8 +70,11 @@ export function applyVariationPatch(
   return { ...recipe, parameters: updatedParams };
 }
 
-/** Simple seeded pseudo-random number generator (mulberry32). */
-function seededRandom(seed: number): () => number {
+/**
+ * Simple seeded pseudo-random number generator (mulberry32). Exported so other
+ * contract modules (experience specs) share one copy instead of adding another.
+ */
+export function seededRandom(seed: number): () => number {
   let s = seed;
   return () => {
     s |= 0;

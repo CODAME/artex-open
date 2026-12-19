@@ -13,6 +13,7 @@
  * `@artex/render-core` per docs/runtime-target-and-rendering.md.
  */
 
+import { seededRandom } from "@artex/contract";
 import type {
   GhostRevealSource,
   GhostSignalFrame,
@@ -120,18 +121,6 @@ export interface GhostFontEngineOptions {
   tint?: string;
 }
 
-/** Deterministic PRNG so a given phrase always haunts the same way. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function hashPhrase(phrase: string): number {
   let h = 2166136261;
   for (let i = 0; i < phrase.length; i += 1) {
@@ -139,6 +128,14 @@ function hashPhrase(phrase: string): number {
     h = Math.imul(h, 16777619);
   }
   return h >>> 0;
+}
+
+/**
+ * The phrase's own seeded stream (the contract's generator), so a given
+ * phrase always haunts the same way.
+ */
+export function phraseRandom(phrase: string): () => number {
+  return seededRandom(hashPhrase(phrase));
 }
 
 /**
@@ -221,7 +218,7 @@ export class GhostFontEngine {
       fontFamily: this.fontFamily,
     });
     const stride = Math.max(1, Math.ceil(points.length / this.maxParticles));
-    const rand = mulberry32(hashPhrase(this.currentPhrase));
+    const rand = phraseRandom(this.currentPhrase);
     const targets = points.filter((_, i) => i % stride === 0);
 
     // Reuse existing particles where possible so words morph into each other.

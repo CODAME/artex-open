@@ -4,9 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "license": "Apache-2.0",
+  "scripts": {
+    "test": "vitest run"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./echo-workflow": "./src/sandboxes/echo-workflow/index.ts",
     "./echo-workflow/*": "./src/sandboxes/echo-workflow/*"
+  },
+  "dependencies": {
+    "@artex/contract": "0.0.0"
   }
 }

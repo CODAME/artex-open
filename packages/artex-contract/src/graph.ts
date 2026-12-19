@@ -423,6 +423,8 @@ export type ArtexNotificationType =
   | "credit_accepted"
   | "credit_amended"
   | "credit_declined"
+  /** Words written to show beside the artist's work in an experience, waiting for their approval (#8233). */
+  | "narrative_request"
   | "fork_requested"
   | "fork_approved"
   | "fork_declined"
