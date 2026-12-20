@@ -267,6 +267,78 @@ describe("relationships and layout", () => {
   });
 });
 
+describe("Constellation on a phone (#8236)", () => {
+  // Thirty strongly connected works, the densest sky a phone showed overlapping: one colour, one artist.
+  const works = Array.from({ length: 30 }, (_, i) => work(`c${String(i)}`, { palette: ["#cc2222", "#aa1111"], keywords: ["fire", "body"] }));
+  const edges = buildExperienceGraph(works, ["visual", "artist"], { crossArtist: true });
+  // A 316 x 800 px field (a 360px phone's, grown to fit) with 62px boxes.
+  const [width, height, box] = [316, 800, 62];
+  const aspect = width / height;
+  const spacing = box / Math.sqrt(width * height);
+
+  it("keeps every work's box clear of every other on screen", () => {
+    const sky = layoutConstellation(works, edges, 7, 220, aspect, spacing);
+    for (let i = 0; i < sky.length; i += 1) {
+      for (let j = i + 1; j < sky.length; j += 1) {
+        const across = Math.abs(sky[i].x - sky[j].x) * width;
+        const down = Math.abs(sky[i].y - sky[j].y) * height;
+        expect(Math.max(across, down)).toBeGreaterThanOrEqual(box - 0.5);
+      }
+    }
+    for (const p of sky) {
+      expect(p.x).toBeGreaterThanOrEqual(0.03 - 1e-9);
+      expect(p.x).toBeLessThanOrEqual(0.97 + 1e-9);
+      expect(p.y).toBeGreaterThanOrEqual(0.04 - 1e-9);
+      expect(p.y).toBeLessThanOrEqual(0.96 + 1e-9);
+    }
+  });
+
+  it("clears every overlap the pushes leave, on the seeds where they ran out of passes", () => {
+    // Forty works of one artist and one colour in a 319 x 663 px field (a 360 x 712 phone at density 45), 50px boxes.
+    const many = Array.from({ length: 40 }, (_, i) => work(`m${String(i)}`, { palette: ["#cc2222"] }));
+    const links = buildExperienceGraph(many, ["visual", "artist"], { crossArtist: true });
+    const [w, h, b] = [319, 663, 50];
+    for (const seed of [8, 38, 54]) {
+      const sky = layoutConstellation(many, links, seed, 220, w / h, b / Math.sqrt(w * h));
+      for (let i = 0; i < sky.length; i += 1) {
+        for (let j = i + 1; j < sky.length; j += 1) {
+          expect(Math.max(Math.abs(sky[i].x - sky[j].x) * w, Math.abs(sky[i].y - sky[j].y) * h)).toBeGreaterThanOrEqual(b - 0.5);
+        }
+      }
+      for (const p of sky) {
+        expect(p.x).toBeGreaterThanOrEqual(0.03 - 1e-9);
+        expect(p.x).toBeLessThanOrEqual(0.97 + 1e-9);
+        expect(p.y).toBeGreaterThanOrEqual(0.04 - 1e-9);
+        expect(p.y).toBeLessThanOrEqual(0.96 + 1e-9);
+      }
+    }
+  });
+
+  it("separates on the field's real proportions when the sky is more than four times taller than wide", () => {
+    for (const aspect of [0.15, 0.2, 0.25]) {
+      for (const count of [30, 45, 60]) {
+        const many = Array.from({ length: count }, (_, i) => work(`t${String(i)}`, { palette: ["#cc2222"] }));
+        const links = buildExperienceGraph(many, ["visual", "artist"], { crossArtist: true });
+        const [w, h] = [286, 286 / aspect];
+        const b = 0.8 * Math.sqrt((0.94 * w * 0.92 * h) / (2.1 * count));
+        for (const seed of [9, 22]) {
+          const sky = layoutConstellation(many, links, seed, 220, w / h, b / Math.sqrt(w * h));
+          for (let i = 0; i < sky.length; i += 1) {
+            for (let j = i + 1; j < sky.length; j += 1) {
+              expect(Math.max(Math.abs(sky[i].x - sky[j].x) * w, Math.abs(sky[i].y - sky[j].y) * h)).toBeGreaterThanOrEqual(b - 0.5);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("is still the same sky for the same seed, and a sky without a screen size is unchanged", () => {
+    expect(layoutConstellation(works, edges, 7, 220, aspect, spacing)).toEqual(layoutConstellation(works, edges, 7, 220, aspect, spacing));
+    expect(layoutConstellation(works, edges, 7, 220, aspect, undefined)).toEqual(layoutConstellation(works, edges, 7, 220, aspect));
+  });
+});
+
 describe("rules and reduced motion", () => {
   it("applies a matching rule and only its closed path", () => {
     const spec = createExperienceSpec("immersion", [{ kind: "org-collection", orgSlug: "some-org", slug: "c2" }]);

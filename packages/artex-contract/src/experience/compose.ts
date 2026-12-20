@@ -245,6 +245,14 @@ export function layoutConstellation(
   iterations = 220,
   /** Field width over height, so a tall phone gets a tall sky. */
   aspect = 1,
+  /**
+   * The centre-to-centre distance every pair must keep on screen, as a
+   * fraction of the square root of the field's area: a work's real size,
+   * which only the screen knows. When given, a last pass after the fit pushes
+   * apart any two works still closer than this, so none hides another however
+   * tightly they are connected.
+   */
+  spacing?: number,
 ): ExperienceNodePosition[] {
   const n = works.length;
   // Work in a field of area 1 with the screen's proportions, so distances are real.
@@ -280,7 +288,7 @@ export function layoutConstellation(
       linked.add(ib);
     }
   }
-  const minGap = 0.9 / Math.sqrt(n);
+  const minGap = Math.max(0.9 / Math.sqrt(n), spacing ?? 0);
   for (let it = 0; it < iterations; it += 1) {
     const cool = 1 - it / iterations;
     for (const e of edges) {
@@ -332,11 +340,113 @@ export function layoutConstellation(
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const sx = maxX - minX || 1;
   const sy = maxY - minY || 1;
-  return nodes.map((node) => ({
+  const fitted = nodes.map((node) => ({
     slug: node.slug,
     x: 0.1 + ((node.x - minX) / sx) * 0.8,
     y: 0.12 + ((node.y - minY) / sy) * 0.76,
   }));
+  if (spacing && spacing > 0) {
+    // On screen, in the field's real proportions: the clamp above only shapes the relaxation,
+    // and `spacing` is measured on the real field, so a sky taller than 4:1 must separate there.
+    const real = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+    const screenW = Math.sqrt(real);
+    separateOnScreen(fitted, screenW, 1 / screenW, spacing);
+  }
+  return fitted;
+}
+
+/**
+ * Pushes apart every pair of works whose boxes overlap on screen. Each work is
+ * a square box `gap` wide (x across a field `W` wide, y down a field `H` tall,
+ * both in units of the square root of its area), so two are apart once they
+ * are a box apart across or down; an overlapping pair moves along whichever
+ * of the two is the shorter way out. Every work stays inside the field. No
+ * pull between works here: this pass only resolves what the relaxation left
+ * touching. Bounded, so it is cheap and identical everywhere.
+ */
+function separateOnScreen(points: ExperienceNodePosition[], W: number, H: number, gap: number): void {
+  const n = points.length;
+  // Inside the field; the stylesheet already insets it by half a work, so an edge is safe.
+  const [loX, hiX, loY, hiY] = [0.03, 0.97, 0.04, 0.96];
+  for (let pass = 0; pass < 160; pass += 1) {
+    let moved = false;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        const a = points[i];
+        const b = points[j];
+        const dx = (a.x - b.x) * W;
+        const dy = (a.y - b.y) * H;
+        const inX = gap - Math.abs(dx);
+        const inY = gap - Math.abs(dy);
+        if (inX <= 0 || inY <= 0) continue;
+        moved = true;
+        // A little past touching, so a pair resolved here is not undone by the next.
+        if (inX <= inY) {
+          const side = dx === 0 ? ((i + j) % 2 === 0 ? 1 : -1) : Math.sign(dx);
+          const step = ((inX * 1.02) / 2 / W) * side;
+          a.x += step;
+          b.x -= step;
+        } else {
+          const side = dy === 0 ? ((i + j) % 2 === 0 ? 1 : -1) : Math.sign(dy);
+          const step = ((inY * 1.02) / 2 / H) * side;
+          a.y += step;
+          b.y -= step;
+        }
+      }
+    }
+    for (const p of points) {
+      p.x = Math.min(hiX, Math.max(loX, p.x));
+      p.y = Math.min(hiY, Math.max(loY, p.y));
+    }
+    if (!moved) return;
+  }
+  settleOverlaps(points, W, H, gap, [loX, hiX, loY, hiY]);
+}
+
+/**
+ * The pushes above can run out of passes with a pair still touching (a pair
+ * pushed apart is pushed back by its neighbours, then the edge). This is the
+ * guarantee: in order, every work that still overlaps one already kept moves
+ * to the nearest place in the field that clears them all, on a grid a half
+ * box fine. A field too full to clear a work leaves it where it is; the
+ * runtime grows the sky so that does not happen (`constellationSkyExtra`).
+ */
+function settleOverlaps(
+  points: ExperienceNodePosition[],
+  W: number,
+  H: number,
+  gap: number,
+  [loX, hiX, loY, hiY]: [number, number, number, number],
+): void {
+  const clear = (p: { x: number; y: number }, q: { x: number; y: number }) =>
+    Math.max(Math.abs(p.x - q.x) * W, Math.abs(p.y - q.y) * H) >= gap - 1e-9;
+  const kept: ExperienceNodePosition[] = [];
+  const stepX = gap / 2 / W;
+  const stepY = gap / 2 / H;
+  for (const p of points) {
+    if (kept.every((q) => clear(p, q))) {
+      kept.push(p);
+      continue;
+    }
+    let best: { x: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (let y = loY; y <= hiY + 1e-9; y += stepY) {
+      for (let x = loX; x <= hiX + 1e-9; x += stepX) {
+        const d = Math.hypot((x - p.x) * W, (y - p.y) * H);
+        if (d >= bestD) continue;
+        const c = { x: Math.min(hiX, x), y: Math.min(hiY, y) };
+        if (kept.every((q) => clear(c, q))) {
+          best = c;
+          bestD = d;
+        }
+      }
+    }
+    if (best) {
+      p.x = best.x;
+      p.y = best.y;
+    }
+    kept.push(p);
+  }
 }
 
 // ─── Rules ────────────────────────────────────────────────────────────────────
