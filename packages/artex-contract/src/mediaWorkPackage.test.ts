@@ -50,11 +50,11 @@ const still = (id: string, extra: Partial<WorkMediaItem> = {}): WorkMediaItem =>
   kind: "image",
   path: `imports/${id}.jpg`,
   renditions: {
-    w480: `https://cdn.example/${id}-480.webp`,
-    w960: `https://cdn.example/${id}-960.webp`,
-    w1920: `https://cdn.example/${id}-1920.webp`,
-    avif960: `https://cdn.example/${id}-960.avif`,
-    avif1920: `https://cdn.example/${id}-1920.avif`,
+    w480: `${OWN}/${id}-480.webp`,
+    w960: `${OWN}/${id}-960.webp`,
+    w1920: `${OWN}/${id}-1920.webp`,
+    avif960: `${OWN}/${id}-960.avif`,
+    avif1920: `${OWN}/${id}-1920.avif`,
     v: 1,
   },
   ...extra,
@@ -65,14 +65,19 @@ const animated = (id: string): WorkMediaItem => ({
   kind: "image",
   path: `imports/${id}.gif`,
   renditions: {
-    w960: `https://cdn.example/${id}-960.webp`,
-    w1920: `https://cdn.example/${id}-1920.webp`,
-    poster: `https://cdn.example/${id}-poster.webp`,
+    w960: `${OWN}/${id}-960.webp`,
+    w1920: `${OWN}/${id}-1920.webp`,
+    poster: `${OWN}/${id}-poster.webp`,
     v: 1,
   },
 });
 
 describe("displayMediaBlockItems", () => {
+  it("never hands a Display an image rendition from another host (#8386)", () => {
+    const foreign = still("f", { renditions: { w1920: "https://evil.example/f-1920.webp", v: 1 } });
+    expect(displayMediaBlockItems([still("a"), foreign]).map((item) => item.id)).toEqual(["a"]);
+  });
+
   it("keeps the artist's order and only what Display may play", () => {
     const items = displayMediaBlockItems([
       still("a"),
@@ -86,7 +91,7 @@ describe("displayMediaBlockItems", () => {
       still("b"),
     ]);
     expect(items.map((item) => item.id)).toEqual(["a", "gif", "film", "b"]);
-    expect(items[0]).toMatchObject({ kind: "image", path: "art/media-a.webp", url: "https://cdn.example/a-1920.webp" });
+    expect(items[0]).toMatchObject({ kind: "image", path: "art/media-a.webp", url: `${OWN}/a-1920.webp` });
     expect(items[0].animated).toBeUndefined();
     expect(items[1].animated).toBe(true);
     expect(items[2]).toEqual({ id: "film", kind: "video", url: FILM, durationSec: 42 });

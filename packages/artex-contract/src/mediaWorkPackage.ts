@@ -16,6 +16,7 @@
 // A dependency-free leaf on purpose (type-only imports, which Node's type
 // stripping erases), so `scripts/` and the platform API's tests can load it.
 
+import { isArtexHostedMediaUrl } from "./mediaHosting.ts";
 import type { WorkMediaItem } from "./workMedia";
 import type { MediaBlockItem, PieceConfig } from "./v3/types";
 
@@ -62,49 +63,7 @@ const httpsOrNull = (value: unknown): string | null =>
 
 const EMBED_HOST = /^https:\/\/([^/]*\.)?(vimeo\.com|youtube\.com|youtube-nocookie\.com|youtu\.be)(\/|$)/i;
 
-/**
- * ARTEX's own storage buckets: production (its Firebase bucket and the legacy
- * default bucket) and staging. Exact names, never a prefix: bucket names are
- * global, so anyone can create an `artex-…` bucket.
- */
-export const ARTEX_MEDIA_BUCKETS: readonly string[] = [
-  "artex-490510.firebasestorage.app",
-  "artex-490510.appspot.com",
-  "artex-staging.firebasestorage.app",
-];
-
-/**
- * Whether a hosted video lives in one of ARTEX's own buckets. A Display
- * never hotlinks a third-party origin: a video anywhere else is left out.
- * Recognises the three ways a Cloud Storage object is addressed: path-style
- * (storage.googleapis.com/<bucket>/…), virtual-hosted
- * (<bucket>.storage.googleapis.com/…) and the Firebase download URL
- * (firebasestorage.googleapis.com/v0/b/<bucket>/o/…).
- */
-export const isArtexHostedMediaUrl = (value: string): boolean => {
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== "https:") return false;
-  const host = parsed.hostname.toLowerCase();
-  let bucket: string | null = null;
-  if (host === "storage.googleapis.com") {
-    bucket = parsed.pathname.split("/")[1] ?? null;
-  } else if (host === "firebasestorage.googleapis.com") {
-    bucket = /^\/v0\/b\/([^/]+)\/o\//.exec(parsed.pathname)?.[1] ?? null;
-  } else if (host.endsWith(".storage.googleapis.com")) {
-    bucket = host.slice(0, -".storage.googleapis.com".length);
-  }
-  if (!bucket) return false;
-  try {
-    return ARTEX_MEDIA_BUCKETS.includes(decodeURIComponent(bucket).toLowerCase());
-  } catch {
-    return false;
-  }
-};
+export { ARTEX_MEDIA_BUCKETS, isArtexHostedMediaUrl } from "./mediaHosting.ts";
 
 const safeItemId = (itemId: string): string => itemId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
 
@@ -170,7 +129,10 @@ export const displayMediaBlockItems = (media: readonly WorkMediaItem[] | null | 
   for (const item of media) {
     if (item.display === false || item.kind === "embed" || seen.has(item.id)) continue;
     if (item.kind === "image") {
-      const url = httpsOrNull(item.renditions?.w1920);
+      // Only from ARTEX's own buckets (#8386): an image the package cannot
+      // bundle plays from this URL on a Display, and the record is writable
+      // by its owner.
+      const url = ownHostedOrNull(item.renditions?.w1920);
       if (!url) continue;
       const block: MediaBlockItem = { id: item.id, kind: "image", path: mediaWorkItemPath(item.id), url };
       if (isAnimatedRenditionSet(item)) block.animated = true;

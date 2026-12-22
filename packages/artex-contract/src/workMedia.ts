@@ -37,7 +37,8 @@ export type WorkMediaRole = (typeof WORK_MEDIA_ROLES)[number];
  * projectCoverThumbnails.mjs), never by an import: an import leaves it unset.
  * `w*` are WebP (the universal fallback), `avif*` AVIF, mirroring the cover
  * ladder. An animated GIF item gets an animated WebP (owner decision
- * 2026-11-09). `v` and `source` (the `path ?? url` the set was derived from)
+ * 2026-11-09) and, where it helps, a muted loop video (`mp4`, owner decision
+ * 2026-12-22). `v` and `source` (the `path ?? url` the set was derived from)
  * let a stale set be detected without a download, as `coverThumbs` does.
  * `frames` and `pixels` (all frames together) record the source's size on any
  * set derived from a GIF or an animation. An animation over the writer's caps
@@ -65,9 +66,26 @@ export interface WorkMediaRenditions {
    */
   video1080?: string;
   video2160?: string;
+  /**
+   * An animated GIF's muted, looping H.264 MP4, which the page plays before
+   * its animated WebP rungs (owner decision 2026-12-22, #8334). Made by the
+   * background rendition passes that have ffmpeg; the WebP rungs stay as the
+   * fallback. `videoV` is the loop-video version the set was derived under;
+   * `noVideo` says why an animation got none (see WORK_MEDIA_NO_VIDEO_REASONS).
+   */
+  mp4?: string;
+  videoV?: number;
+  noVideo?: WorkMediaNoVideoReason;
 }
 
-const RENDITION_URL_KEYS = ["w480", "w960", "w1920", "avif480", "avif960", "avif1920", "poster", "video1080", "video2160"] as const;
+/**
+ * Why an animation has no loop video: see-through pixels, a set number of
+ * plays, an MP4 no smaller than its WebP, or a source that is not a GIF.
+ */
+export const WORK_MEDIA_NO_VIDEO_REASONS = ["transparent", "finite-loop", "larger", "format"] as const;
+export type WorkMediaNoVideoReason = (typeof WORK_MEDIA_NO_VIDEO_REASONS)[number];
+
+const RENDITION_URL_KEYS = ["w480", "w960", "w1920", "avif480", "avif960", "avif1920", "poster", "video1080", "video2160", "mp4"] as const;
 
 export const WORK_MEDIA_ORIENTATIONS = ["portrait", "landscape", "square"] as const;
 export type WorkMediaOrientation = (typeof WORK_MEDIA_ORIENTATIONS)[number];
@@ -278,6 +296,12 @@ export const readWorkMediaItem = (value: unknown): WorkMediaItem | null => {
     if (frames) renditions.frames = frames;
     const pixels = positiveIntOrUndefined(value.renditions.pixels);
     if (pixels) renditions.pixels = pixels;
+    const videoVersion = positiveIntOrUndefined(value.renditions.videoV);
+    if (videoVersion) renditions.videoV = videoVersion;
+    const noVideo = value.renditions.noVideo;
+    if (typeof noVideo === "string" && (WORK_MEDIA_NO_VIDEO_REASONS as readonly string[]).includes(noVideo)) {
+      renditions.noVideo = noVideo as WorkMediaNoVideoReason;
+    }
     if (Object.keys(renditions).length > 0) item.renditions = renditions;
   }
   for (const key of ["alt", "caption", "credit", "sourceUrl"] as const) {

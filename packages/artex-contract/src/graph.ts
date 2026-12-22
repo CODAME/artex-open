@@ -419,6 +419,9 @@ export type ArtexNotificationType =
   | "work_transfer_proposed"
   | "work_transfer_approved"
   | "work_transfer_returned"
+  /** An org started or stopped keeping, as its own, a work it commissioned that credits this artist (#8202). */
+  | "work_kept_by_org"
+  | "work_unkept_by_org"
   | "credit_proposal"
   | "credit_accepted"
   | "credit_amended"
