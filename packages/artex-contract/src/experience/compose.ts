@@ -472,6 +472,15 @@ export function applyExperienceRules(spec: ExperienceSpec, inputs: ExperienceInp
   return next;
 }
 
+/**
+ * How long the opening holds before the experience begins on its own. Words to
+ * read hold it longer: about a second per fifteen characters, up to ten more.
+ * One number for the runtime and for whatever schedules it (a venue screen's slot).
+ */
+export function experienceOpeningHoldMs(opening: ExperienceSpec["opening"]): number {
+  return 4200 + Math.min(10000, (opening?.statement.trim().length ?? 0) * 65);
+}
+
 /** The motion the runtime may use: zero whenever the visitor asked for reduced motion. */
 export function effectiveMotion(spec: ExperienceSpec, prefersReducedMotion: boolean): number {
   return prefersReducedMotion ? 0 : spec.style.motion;

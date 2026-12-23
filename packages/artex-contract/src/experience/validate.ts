@@ -42,12 +42,26 @@ export const EXPERIENCE_LIMITS = {
   dwellMinMs: 2000,
   dwellMaxMs: 120000,
   idMax: 128,
+  statementMax: 400,
+  signedByMax: 80,
+  /** Issues reported for one spec; the rest are left out. */
+  issuesMax: 100,
+  /** An issue's path is cut after this many characters. */
+  issuePathMax: 120,
 } as const;
 
 /** Public ids and slugs: letters, digits, dash, underscore, dot. No slashes, no scheme. */
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /** Anything that looks like markup or a scheme does not belong in plain text. */
-const MARKUP_RE = /<\s*\/?\s*[a-z!]|javascript:|data:text\/html/i;
+// One run of spaces on each side of the slash, never two that can share one: a long run of spaces after "<" is read once.
+const MARKUP_RE = /<\s*(?:\/\s*)?[a-z!]|javascript:|data:text\/html/i;
+
+/** A colour is six hex digits: no names, no functions, nothing a stylesheet could read as more. */
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+/** A web address in the maker's words is not a link anyone can press: it is refused, as the field says. */
+const LINK_RE = /\b[a-z][a-z0-9+.-]{1,15}:\/\/|\bmailto:|(?:^|\s)\/\/[a-z0-9]|\bwww\.|\b[a-z0-9-]{1,63}\.[a-z]{2,24}\/\S/i;
+/** An address in the maker's words would be public on every page that plays the experience. */
+const ADDRESS_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
 type Obj = Record<string, unknown>;
 
@@ -55,17 +69,21 @@ class Checker {
   errors: ExperienceSpecIssue[] = [];
 
   fail(path: string, message: string) {
-    this.errors.push({ path, message });
+    // Every unknown key is an issue, so a hostile spec could fill the response.
+    if (this.errors.length >= EXPERIENCE_LIMITS.issuesMax) return;
+    // Nor by its length: an unknown key is part of its path.
+    const max = EXPERIENCE_LIMITS.issuePathMax;
+    this.errors.push({ path: path.length > max ? `${path.slice(0, max)}…` : path, message });
   }
 
-  obj(value: unknown, path: string, keys: readonly string[]): Obj | null {
+  obj(value: unknown, path: string, keys: readonly string[], optional: readonly string[] = []): Obj | null {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       this.fail(path, "must be an object");
       return null;
     }
     const o = value as Obj;
     for (const key of Object.keys(o)) {
-      if (!keys.includes(key)) this.fail(path ? `${path}.${key}` : key, "is not a field of the spec");
+      if (!keys.includes(key) && !optional.includes(key)) this.fail(path ? `${path}.${key}` : key, "is not a field of the spec");
     }
     for (const key of keys) {
       if (!(key in o)) this.fail(path ? `${path}.${key}` : key, "is required");
@@ -107,8 +125,29 @@ class Checker {
       return;
     }
     if (required && value.trim() === "") this.fail(path, "must not be empty");
-    if (value.length > max) this.fail(path, `must be at most ${max} characters`);
+    if (value.length > max) {
+      // Stop here: no pattern is run over text of any length, which could
+      // hold the server's one thread. The spec is refused either way.
+      this.fail(path, `must be at most ${max} characters`);
+      return;
+    }
     if (MARKUP_RE.test(value)) this.fail(path, "must be plain text, without markup or links");
+  }
+
+  color(value: unknown, path: string): void {
+    // Absent is already reported as required.
+    if (value === null || value === undefined) return;
+    if (typeof value !== "string" || !HEX_COLOR_RE.test(value)) this.fail(path, "must be a colour as #rrggbb, or null");
+  }
+
+  /** The maker's own words: plain text that carries no address. */
+  words(value: unknown, path: string, max: number): void {
+    this.text(value, path, max);
+    // Only text within its length is searched: it is refused already when
+    // longer, and the address pattern is slow on a very long run of text.
+    if (typeof value !== "string" || value.length > max) return;
+    if (LINK_RE.test(value)) this.fail(path, "must not carry a link");
+    if (ADDRESS_RE.test(value)) this.fail(path, "must not carry an email address");
   }
 
   slug(value: unknown, path: string): void {
@@ -122,7 +161,11 @@ class Checker {
       this.fail(path, "must be a list");
       return null;
     }
-    if (value.length > max) this.fail(path, `must have at most ${max} entries`);
+    if (value.length > max) {
+      // Its entries are not checked: a body can carry a million of them.
+      this.fail(path, `must have at most ${max} entries`);
+      return null;
+    }
     return value as unknown[];
   }
 
@@ -162,7 +205,7 @@ const TOP_KEYS = [
 
 export function validateExperienceSpec(input: unknown): ExperienceSpecValidation {
   const c = new Checker();
-  const s = c.obj(input, "", TOP_KEYS);
+  const s = c.obj(input, "", TOP_KEYS, ["opening"]);
   if (!s) return { valid: false, spec: null, errors: c.errors };
   const L = EXPERIENCE_LIMITS;
 
@@ -213,13 +256,28 @@ export function validateExperienceSpec(input: unknown): ExperienceSpecValidation
   }
 
   // style
-  const style = c.obj(s.style, "style", ["atmosphere", "palette", "typography", "motion", "density"]);
+  const style = c.obj(s.style, "style", ["atmosphere", "palette", "typography", "motion", "density"], ["signature"]);
   if (style) {
+    if ("signature" in style) {
+      const sig = c.obj(style.signature, "style.signature", ["ground", "accent"]);
+      if (sig) {
+        c.color(sig.ground, "style.signature.ground");
+        c.color(sig.accent, "style.signature.accent");
+      }
+    }
     c.oneOf(style.atmosphere, "style.atmosphere", EXPERIENCE_ATMOSPHERES);
     c.oneOf(style.palette, "style.palette", ["artwork", "neutral"] as const);
     c.oneOf(style.typography, "style.typography", EXPERIENCE_TYPOGRAPHY);
     c.int(style.motion, "style.motion", 0, 100);
     c.int(style.density, "style.density", 0, 100);
+  }
+
+  if ("opening" in s) {
+    const opening = c.obj(s.opening, "opening", ["statement", "signedBy"]);
+    if (opening) {
+      c.words(opening.statement, "opening.statement", L.statementMax);
+      c.words(opening.signedBy, "opening.signedBy", L.signedByMax);
+    }
   }
 
   const art = c.obj(s.artwork, "artwork", ["fit", "preserveColor"]);

@@ -459,6 +459,10 @@ export type ArtexNotificationType =
   | "print_club_address_needed"
   /** A published release the public cannot play: to its owner, once, and one reminder a week on (musicPlayNotice.mjs). */
   | "music_release_not_playable"
+  /** A published work showing its cover because it cannot play: to its owner, once, one reminder a week on, and once when it plays again (workPlaybackIssue.mjs). */
+  | "work_not_playing"
+  /** A screen could not show a work, twice: to the org team or person who runs the screen (displayWorkFailures.mjs). */
+  | "display_work_not_playing"
   /** An org manager asked ARTEX to refund a subscription payment (to platform admins, #4805). */
   | "subscription_refund_requested"
   /** ARTEX approved and issued a requested refund (to the manager who asked). */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EXPERIENCE_LIMITS } from "./validate";
 import {
   EXPERIENCE_LAB_PRESETS,
   EXPERIENCE_PATTERNS,
@@ -92,6 +93,46 @@ describe("validateExperienceSpec", () => {
     expect(r1.errors[0]?.path).toBe("onLoad");
     const r2 = validateExperienceSpec({ ...spec, style: { ...(spec.style as object), css: "body{}" } });
     expect(r2.errors.map((e) => e.path)).toContain("style.css");
+  });
+
+  it("refuses over-length text without running the markup pattern on it", () => {
+    // The pattern backtracks: "<" and 100,000 spaces took it 12 seconds. That
+    // the length is the only issue, on text that is also markup, shows it is skipped.
+    for (const field of ["title", "description", "intent"] as const) {
+      const spec = baseSpec();
+      spec[field] = `<b>${" ".repeat(EXPERIENCE_LIMITS.intentMax)}`;
+      const result = validateExperienceSpec(spec);
+      expect(result.errors.map((issue) => issue.path)).toEqual([field]);
+      expect(result.errors[0].message).toContain("at most");
+    }
+  });
+
+  it("refuses an over-length list without checking its entries", () => {
+    const lists = {
+      rules: EXPERIENCE_LIMITS.rulesMax,
+      narratives: EXPERIENCE_LIMITS.narrativesMax,
+      sources: EXPERIENCE_LIMITS.sourcesMax,
+    };
+    for (const [field, max] of Object.entries(lists)) {
+      const spec = { ...baseSpec(), [field]: Array.from({ length: max + 1 }, () => ({})) };
+      expect(validateExperienceSpec(spec).errors).toEqual([{ path: field, message: `must have at most ${max} entries` }]);
+    }
+  });
+
+  it("reports a bounded number of issues", () => {
+    const junk = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`junk${i}`, 0]));
+    const result = validateExperienceSpec({ ...baseSpec(), ...junk });
+    expect(result.valid).toBe(false);
+    expect(result.errors).toHaveLength(EXPERIENCE_LIMITS.issuesMax);
+  });
+
+  it("cuts a long unknown key in the issue it reports, at any depth", () => {
+    const key = "k".repeat(100_000);
+    const spec = baseSpec();
+    const result = validateExperienceSpec({ ...spec, [key]: 0, style: { ...spec.style, [key]: 0 } });
+    expect(result.valid).toBe(false);
+    const cut = (path: string) => `${path.slice(0, EXPERIENCE_LIMITS.issuePathMax)}…`;
+    expect(result.errors.map((e) => e.path)).toEqual([cut(key), cut(`style.${key}`)]);
   });
 
   it("rejects markup and links in plain text", () => {

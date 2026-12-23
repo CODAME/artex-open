@@ -46,6 +46,9 @@ const silence = (delta: number): Edit => (s) => ({
 const PATTERN_LEXICON: Lexeme[] = [
   { pattern: /\b(story|journey|narrative|walk ?through)\b/i, reason: "a journey: the Story pattern", edit: (s) => switchExperiencePattern(s, "story") },
   { pattern: /\b(constellation|map|network|connect(ed|ing|ions)?|spatial)\b/i, reason: "connections in space: the Constellation pattern", edit: (s) => switchExperiencePattern(s, "constellation") },
+  { pattern: /\b(index|list of (the )?works|plain list|catalogue|table of contents)\b/i, reason: "a plain numbered list: the Index pattern", edit: (s) => switchExperiencePattern(s, "index") },
+  // Phrases that mean the pattern. Never the bare word "wall" or "canvas": "a screen on the wall" and "oil on canvas" are not it.
+  { pattern: /\b(wall of (the )?works|gallery wall|salon|hung together|side by side|drag(gable)?)\b/i, reason: "works hung together: the Wall pattern", edit: (s) => switchExperiencePattern(s, "wall") },
   { pattern: /\b(cinematic|full[- ]?screen|immersive|screening|lobby|(for|in) a room)\b/i, reason: "cinematic and full-screen: the Immersion pattern", edit: (s) => switchExperiencePattern(s, "immersion") },
 ];
 
@@ -59,10 +62,13 @@ const LEXICON: Lexeme[] = [
   { pattern: /\b(dense|rich|abundant|crowded|more works)\b/i, reason: "fuller: higher density", edit: density(25) },
   // Atmosphere
   { pattern: /\b(dream(y|like)?|atmospheric|misty|hazy|ethereal)\b/i, reason: "dreamlike: atmospheric", edit: (s) => ({ ...s, style: { ...s.style, atmosphere: "atmospheric" } }) },
-  { pattern: /\b(dark|night|nocturnal|moody)\b/i, reason: "darker: nocturnal", edit: (s) => ({ ...s, style: { ...s.style, atmosphere: "nocturnal" } }) },
+  { pattern: /\b(dark(er)?|night|nocturnal|moody)\b/i, reason: "darker: nocturnal", edit: (s) => ({ ...s, style: { ...s.style, atmosphere: "nocturnal" } }) },
   { pattern: /\b(bright|luminous|light[- ]filled|airy)\b/i, reason: "brighter: luminous", edit: (s) => ({ ...s, style: { ...s.style, atmosphere: "luminous" } }) },
   { pattern: /\b(clean|white cube|plain|neutral)\b/i, reason: "plainer: minimal, neutral colours", edit: (s) => ({ ...s, style: { ...s.style, atmosphere: "minimal", palette: "neutral" } }) },
   { pattern: /\b(colou?rs? (of|from) the (work|art)|derived from)\b/i, reason: "colours from the artwork", edit: (s) => ({ ...s, style: { ...s.style, palette: "artwork" } }) },
+  // Typography
+  { pattern: /\b(serif|book(ish)?|classic(al)?|literary)\b/i, reason: "a book face: serif", edit: (s) => ({ ...s, style: { ...s.style, typography: "serif" } }) },
+  { pattern: /\b(poster|bold(er)?|loud(er)?|capitals|headline)\b/i, reason: "large titles in capitals: poster", edit: (s) => ({ ...s, style: { ...s.style, typography: "poster" } }) },
   // Navigation
   { pattern: /\b(free(ly)?|explore|wander|nonlinear|non-linear)\b/i, reason: "free exploration", edit: (s) => ({ ...s, navigation: { ...s.navigation, mode: "free" } }) },
   { pattern: /\b(guided|step by step|in order)\b/i, reason: "a guided order", edit: (s) => ({ ...s, navigation: { ...s.navigation, mode: "guided" } }) },

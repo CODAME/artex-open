@@ -158,6 +158,8 @@ export interface AffiliateAgreementTerms {
     milestones: Record<AffiliatePilotMilestoneKey, AffiliatePilotMilestoneTerms>;
     /** Share of the converted pilot's first-year eligible net subscription revenue. Not stacked on `subscription`. */
     conversionCommissionPercent: number;
+    /** Months after conversion that earn that share; absent on agreements made before the field (12). */
+    conversionCommissionMonths?: number;
     /** Default length of the free pilot licence, in days; each approval may set its own. */
     defaultLicenceDays: number;
     /** How long after the pilot licence ends a conversion still earns, in months. */
@@ -173,6 +175,14 @@ export interface AffiliateAgreementTerms {
   installation: {
     /** Share of the brokerage fee ARTEX earns, never of the contract value. */
     brokerageFeeSharePercent: number;
+  };
+  /**
+   * Share of what ARTEX collects, excluding tax, under a referred customer's
+   * ARTEX Productions or venue installation contract. Paid by hand. Absent on
+   * agreements made before the field (0).
+   */
+  productions?: {
+    contractValueCommissionPercent: number;
   };
   /** Days a referral stays attributed before it converts. */
   attributionWindowDays: number;
@@ -212,6 +222,14 @@ export interface AffiliateAgreementTemplate {
   type: AffiliateAgreementType;
   name: string;
   terms: AffiliateAgreementTerms;
+}
+
+/** The program's default terms, edited in admin; `saved` is false while the built-in starting terms apply. */
+export interface AffiliateProgramDefaults {
+  terms: AffiliateAgreementTerms;
+  saved: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
 /** One version of one affiliate's agreement, as the API returns it. */

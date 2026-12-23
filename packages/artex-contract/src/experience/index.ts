@@ -5,3 +5,5 @@ export * from "./compose";
 export * from "./diff";
 export * from "./intent";
 export * from "./share";
+export * from "./signature";
+export * from "./wall";

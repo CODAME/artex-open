@@ -36,11 +36,13 @@ export const EXPERIENCE_CREATION_MODES: readonly ExperienceCreationMode[] = [
 ];
 
 /** The runtime's renderers. A pattern picks one; the spec stays the same shape. */
-export type ExperiencePatternId = "story" | "constellation" | "immersion";
+export type ExperiencePatternId = "story" | "constellation" | "immersion" | "index" | "wall";
 export const EXPERIENCE_PATTERN_IDS: readonly ExperiencePatternId[] = [
   "story",
   "constellation",
   "immersion",
+  "index",
+  "wall",
 ];
 
 // ─── Content ──────────────────────────────────────────────────────────────────
@@ -90,8 +92,25 @@ export const EXPERIENCE_ATMOSPHERES: readonly ExperienceAtmosphere[] = [
   "nocturnal",
 ];
 
-export type ExperienceTypography = "editorial" | "grotesk" | "mono";
-export const EXPERIENCE_TYPOGRAPHY: readonly ExperienceTypography[] = ["editorial", "grotesk", "mono"];
+/**
+ * The voice of the words. `serif` is a book face; `poster` sets titles large,
+ * tight and in capitals. Each is a treatment of faces the runtime already
+ * loads: a spec never names a font file.
+ */
+export type ExperienceTypography = "editorial" | "grotesk" | "mono" | "serif" | "poster";
+export const EXPERIENCE_TYPOGRAPHY: readonly ExperienceTypography[] = ["editorial", "grotesk", "mono", "serif", "poster"];
+
+/**
+ * The maker's own colours, as `#rrggbb`, or null to leave it to the
+ * atmosphere. They colour the room and its controls, never a work: artwork
+ * keeps its own colours whatever is set here.
+ */
+export interface ExperienceSignature {
+  /** The room's ground. The runtime derives readable ink from it. */
+  ground: string | null;
+  /** The accent on what a visitor presses and on progress. */
+  accent: string | null;
+}
 
 export interface ExperienceStyle {
   atmosphere: ExperienceAtmosphere;
@@ -102,6 +121,21 @@ export interface ExperienceStyle {
   motion: number;
   /** 0..100. How many works share the view at once. */
   density: number;
+  /** The maker's own colours. Absent: the atmosphere's. */
+  signature?: ExperienceSignature;
+}
+
+/**
+ * Words the maker opens the experience with, in their own voice, shown once
+ * on the opening. Plain text; never an address (people's addresses stay
+ * private, AGENTS.md). Words about one work are a narrative, and need that
+ * work's artist.
+ */
+export interface ExperienceOpening {
+  /** Up to 400 characters. Empty shows nothing. */
+  statement: string;
+  /** Who says it, as the maker writes their name. Up to 80 characters. */
+  signedBy: string;
 }
 
 export interface ExperienceArtworkPresentation {
@@ -248,6 +282,8 @@ export interface ExperienceSpec {
   sources: ExperienceContentSource[];
   selection: ExperienceSelection;
   style: ExperienceStyle;
+  /** The maker's opening words. Absent: the opening names the collection only. */
+  opening?: ExperienceOpening;
   artwork: ExperienceArtworkPresentation;
   navigation: ExperienceNavigation;
   sound: ExperienceSound;

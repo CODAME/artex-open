@@ -99,6 +99,48 @@ export const EXPERIENCE_PATTERNS: readonly ExperiencePattern[] = [
       accessibility: BASE_ACCESS,
     },
   },
+  {
+    id: "index",
+    name: "Index",
+    summary: "A plain, numbered list of the works in large type; each title brings its work into view.",
+    bestFor: "A body of work that speaks for itself: titles, makers and years, with nothing between the visitor and the work.",
+    defaults: {
+      pattern: "index",
+      description: "",
+      selection: { mode: "live", limit: 40, order: "source" },
+      style: { atmosphere: "minimal", palette: "neutral", typography: "grotesk", motion: 25, density: 40 },
+      artwork: { fit: "contain", preserveColor: true },
+      navigation: { mode: "free", transition: "fade", dwellMs: 8000 },
+      sound: { mode: "off", source: null, volume: 40 },
+      relationships: { kinds: [], crossArtist: false },
+      composition: { kind: "sequence", seed: 1, silence: 0 },
+      rules: [],
+      narratives: [],
+      engagement: ["view-work", "artist-profile", "share"],
+      accessibility: BASE_ACCESS,
+    },
+  },
+  {
+    id: "wall",
+    name: "Wall",
+    summary: "The works hung together on one long wall, explored by dragging or scrolling across it.",
+    bestFor: "A collection seen at a glance and wandered through, with many works side by side.",
+    defaults: {
+      pattern: "wall",
+      description: "",
+      selection: { mode: "live", limit: 48, order: "source" },
+      style: { atmosphere: "luminous", palette: "neutral", typography: "grotesk", motion: 30, density: 50 },
+      artwork: { fit: "contain", preserveColor: true },
+      navigation: { mode: "free", transition: "fade", dwellMs: 8000 },
+      sound: { mode: "off", source: null, volume: 40 },
+      relationships: { kinds: [], crossArtist: false },
+      composition: { kind: "cluster", seed: 5, silence: 0 },
+      rules: [],
+      narratives: [],
+      engagement: ["view-work", "artist-profile", "share"],
+      accessibility: BASE_ACCESS,
+    },
+  },
 ];
 
 export function getExperiencePattern(id: ExperiencePatternId): ExperiencePattern {
@@ -127,6 +169,21 @@ export function createExperienceSpec(
 }
 
 /**
+ * `to` with the maker's own voice from `from`: their colours and their opening
+ * words. They are the maker's, not a pattern's or a preset's, so they follow
+ * the experience through either.
+ */
+export function carryExperienceVoice(from: ExperienceSpec, to: ExperienceSpec): ExperienceSpec {
+  const { opening: _opening, ...rest } = to;
+  const { signature: _signature, ...style } = to.style;
+  return {
+    ...rest,
+    style: from.style.signature ? { ...style, signature: { ...from.style.signature } } : style,
+    ...(from.opening ? { opening: { ...from.opening } } : {}),
+  };
+}
+
+/**
  * Switch pattern without losing work: content, words, rules, sound choice and
  * title survive; the look, navigation and composition take the new pattern's
  * defaults.
@@ -137,7 +194,8 @@ export function switchExperiencePattern(spec: ExperienceSpec, patternId: Experie
   return structuredCloneSpec({
     ...spec,
     pattern: patternId,
-    style: defaults.style,
+    // The maker's own colours are theirs, not the pattern's: they stay.
+    style: spec.style.signature ? { ...defaults.style, signature: spec.style.signature } : defaults.style,
     navigation: defaults.navigation,
     composition: { ...defaults.composition, seed: spec.composition.seed },
     relationships: defaults.relationships,
