@@ -137,6 +137,19 @@ describe("resolvePlanState", () => {
     expect(state.nextChange).toEqual({ at: NOW + YEAR, what: "comp-ends", from: "studio", to: "free" });
   });
 
+  it("a subscription ending under a comp is neither the plan ending nor a renewal (#8508)", () => {
+    const state = resolvePlanState(
+      {
+        subscriptionTier: "collection", subscriptionStatus: "active",
+        cancelAtPeriodEnd: true, renewsOn: NOW + 1000, compedUntil: NOW + YEAR,
+      },
+      NOW,
+    );
+    expect(state.billing).toBe("active");
+    expect(state.renewsOn).toBeNull();
+    expect(state.nextChange?.what).toBe("comp-ends");
+  });
+
   it("says nothing about a comp that has already lapsed", () => {
     const state = resolvePlanState(
       { subscriptionTier: "studio", subscriptionStatus: "active", compedUntil: NOW - 1 },

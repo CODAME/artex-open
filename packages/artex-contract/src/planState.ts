@@ -214,7 +214,16 @@ export function resolvePlanState(input: PlanStateInput, nowMs: number): PlanStat
     { subscriptionTier: input.subscriptionTier, grandfatheredUntil: input.grandfatheredUntil },
     nowMs,
   );
-  const billing = resolvePlanBillingState(input.subscriptionStatus, input.cancelAtPeriodEnd);
+  // A comp still ahead of us. No `paidTierId === "free"` guard, unlike the
+  // grace above: a comp writes a real tier, so requiring "free" would hide
+  // every comp there is.
+  const compUntil =
+    isFiniteMs(input.compedUntil) && nowMs < input.compedUntil ? input.compedUntil : null;
+
+  // A complimentary plan outlives a subscription ending under it, so that end
+  // takes nothing away and is not announced (#8508).
+  const subscriptionEnding = input.cancelAtPeriodEnd === true;
+  const billing = resolvePlanBillingState(input.subscriptionStatus, subscriptionEnding && compUntil === null);
 
   const heldApplies = isHeldPriceActive(input.heldPrice, paidTierId, nowMs);
   const priceHeld = heldApplies ? (input.heldPrice as HeldPrice) : null;
@@ -234,12 +243,6 @@ export function resolvePlanState(input: PlanStateInput, nowMs: number): PlanStat
       : null;
 
   const renewsOn = isFiniteMs(input.renewsOn) ? input.renewsOn : null;
-
-  // A comp still ahead of us. No `paidTierId === "free"` guard, unlike the
-  // grace above: a comp writes a real tier, so requiring "free" would hide
-  // every comp there is.
-  const compUntil =
-    isFiniteMs(input.compedUntil) && nowMs < input.compedUntil ? input.compedUntil : null;
 
   const candidates: PlanChange[] = [];
   if (compUntil !== null) {
@@ -271,7 +274,7 @@ export function resolvePlanState(input: PlanStateInput, nowMs: number): PlanStat
     billing,
     // A subscription ending is a change, not a renewal, so it is not also
     // reported here — the two would otherwise describe the same date twice.
-    renewsOn: billing === "canceling" ? null : renewsOn,
+    renewsOn: subscriptionEnding ? null : renewsOn,
     nextChange: earliestChange(candidates),
   };
 }
