@@ -56,9 +56,9 @@ export const EXPERIENCE_PATTERN_IDS: readonly ExperiencePatternId[] = [
  * experience a collection (owner decision, Bruno, 2026-12-17). "Collection"
  * means one thing in ARTEX and is stored in two records
  * (docs/artist-collections.md): an artist's collection, series or exhibition
- * (`/collections/:slug`), or an org collection, a gallery of kind `permanent`
- * (`/orgs/:orgSlug/:slug`). An event is not a collection; its works reach an
- * experience through an exhibition collection.
+ * (`/collections/:slug`), or an org's gallery (`/orgs/:orgSlug/:slug`). An
+ * org's event is a gallery too and is named the same way, `org-collection`; its
+ * works are its lineup (owner decision, Bruno, 2026-12-24).
  */
 export type ExperienceContentSource =
   | { kind: "collection"; slug: string }

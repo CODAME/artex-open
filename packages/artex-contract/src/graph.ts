@@ -253,6 +253,8 @@ export interface PublicWorkCollection {
     endDate: string | null;
     place: string | null;
   } | null;
+  /** The published experience the page opens in, when the artist turned that on. Absent from an older API. */
+  openingExperienceId?: string | null;
   updatedAt: string | null;
   workCount: number;
   /** True when membership exceeded the server's per-page cap and was cut. */
