@@ -49,6 +49,9 @@ const PATTERN_LEXICON: Lexeme[] = [
   { pattern: /\b(index|list of (the )?works|plain list|catalogue|table of contents)\b/i, reason: "a plain numbered list: the Index pattern", edit: (s) => switchExperiencePattern(s, "index") },
   // Phrases that mean the pattern. Never the bare word "wall" or "canvas": "a screen on the wall" and "oil on canvas" are not it.
   { pattern: /\b(wall of (the )?works|gallery wall|salon|hung together|side by side|drag(gable)?)\b/i, reason: "works hung together: the Wall pattern", edit: (s) => switchExperiencePattern(s, "wall") },
+  // Never the bare word "ribbon" or "relief": both are also things a work can be made of or show.
+  { pattern: /\b((on|like|as) (a|one)( long)? ribbon|ribbon of (the )?works|winding ribbon)\b/i, reason: "works on one winding ribbon: the Ribbon pattern", edit: (s) => switchExperiencePattern(s, "ribbon") },
+  { pattern: /\b(carved|in relief|torch ?light|lit by (the |a |your |their )?(visitor'?s? )?(hand|torch))\b/i, reason: "works lit by the visitor's hand: the Relief pattern", edit: (s) => switchExperiencePattern(s, "relief") },
   { pattern: /\b(cinematic|full[- ]?screen|immersive|screening|lobby|(for|in) a room)\b/i, reason: "cinematic and full-screen: the Immersion pattern", edit: (s) => switchExperiencePattern(s, "immersion") },
 ];
 

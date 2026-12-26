@@ -33,7 +33,7 @@ describe("the Index and Wall patterns", () => {
       const spec = createExperienceSpec(pattern.id, [{ kind: "collection", slug: "c1" }]);
       expect(validateExperienceSpec(spec).valid, pattern.id).toBe(true);
     }
-    expect(EXPERIENCE_PATTERNS.map((p) => p.id)).toEqual(["story", "constellation", "immersion", "index", "wall"]);
+    expect(EXPERIENCE_PATTERNS.map((p) => p.id)).toEqual(["story", "constellation", "immersion", "index", "wall", "ribbon", "relief"]);
   });
 
   it("a switch to either keeps the title, the words and the maker's colours", () => {
@@ -88,6 +88,16 @@ describe("the Index and Wall patterns", () => {
   });
 });
 
+describe("the Ribbon and Relief patterns", () => {
+  it("the on-device planner knows their words, and not a work's own material", () => {
+    const base = createExperienceSpec("story", [{ kind: "collection", slug: "c1" }]);
+    expect(proposeFromIntent(base, "all the works on one long ribbon").proposed.pattern).toBe("ribbon");
+    expect(proposeFromIntent(base, "dark, lit by the visitor's hand").proposed.pattern).toBe("relief");
+    expect(proposeFromIntent(base, "calm, silk ribbon and wire sculptures").proposed.pattern).toBe("story");
+    expect(proposeFromIntent(base, "a relief after a loud week, calm").proposed.pattern).toBe("story");
+  });
+});
+
 describe("layoutWall", () => {
   it("hangs every work once, in rows that end near each other", () => {
     const rows = layoutWall(works, 3, 5);
@@ -112,6 +122,16 @@ describe("layoutWall", () => {
   it("never stretches a work: an unknown or extreme proportion gets a frame the work sits whole inside", () => {
     const rows = layoutWall([work("a", null), work("b", 0), work("c", 40), work("d", 0.01), work("e", Number.NaN)], 1, 1);
     expect(rows[0].map((i) => i.aspect)).toEqual([1, 1, 2.6, 0.4, 1]);
+  });
+
+  it("sizes a work once its proportion is known, and leaves every work on its row", () => {
+    const unsized = Array.from({ length: 20 }, (_, i) => work(`w${String(i)}`, i % 2 ? 1.5 : null));
+    const rowsOf = (hung: ReturnType<typeof layoutWall>) => hung.map((row) => row.map((i) => i.work.slug));
+    const before = layoutWall(unsized, 2, 5);
+    const after = layoutWall(unsized, 2, 5, (w) => w.aspect ?? (w.slug === "w0" ? 9 : 0.5));
+    expect(rowsOf(after)).toEqual(rowsOf(before));
+    const seen = new Map(after.flat().map((i) => [i.work.slug, i.aspect]));
+    expect([seen.get("w0"), seen.get("w1"), seen.get("w2")]).toEqual([2.6, 1.5, 0.5]);
   });
 
   it("takes any row count without failing: at least one row, at most four", () => {

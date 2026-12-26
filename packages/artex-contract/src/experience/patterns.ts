@@ -141,6 +141,48 @@ export const EXPERIENCE_PATTERNS: readonly ExperiencePattern[] = [
       accessibility: BASE_ACCESS,
     },
   },
+  {
+    id: "ribbon",
+    name: "Ribbon",
+    summary: "Every work on one long ribbon winding through space, pulled along by hand.",
+    bestFor: "A series or a season of works that belong together, played with rather than paged through.",
+    defaults: {
+      pattern: "ribbon",
+      description: "",
+      selection: { mode: "live", limit: 24, order: "source" },
+      style: { atmosphere: "luminous", palette: "neutral", typography: "grotesk", motion: 55, density: 30 },
+      artwork: { fit: "contain", preserveColor: true },
+      navigation: { mode: "free", transition: "fade", dwellMs: 8000 },
+      sound: { mode: "off", source: null, volume: 40 },
+      relationships: { kinds: [], crossArtist: false },
+      composition: { kind: "sequence", seed: 11, silence: 0 },
+      rules: [],
+      narratives: [],
+      engagement: ["view-work", "artist-profile", "share"],
+      accessibility: BASE_ACCESS,
+    },
+  },
+  {
+    id: "relief",
+    name: "Relief",
+    summary: "A dark room where the visitor's hand is the light and each work stands out like carved stone.",
+    bestFor: "Works with texture and strong shapes, seen slowly and one at a time.",
+    defaults: {
+      pattern: "relief",
+      description: "",
+      selection: { mode: "live", limit: 20, order: "source" },
+      style: { atmosphere: "nocturnal", palette: "neutral", typography: "serif", motion: 45, density: 10 },
+      artwork: { fit: "contain", preserveColor: true },
+      navigation: { mode: "free", transition: "fade", dwellMs: 12000 },
+      sound: { mode: "opt-in", source: { kind: "ambient", key: "drone" }, volume: 40 },
+      relationships: { kinds: [], crossArtist: false },
+      composition: { kind: "sequence", seed: 13, silence: 0 },
+      rules: [],
+      narratives: [],
+      engagement: ["view-work", "artist-profile", "share"],
+      accessibility: BASE_ACCESS,
+    },
+  },
 ];
 
 export function getExperiencePattern(id: ExperiencePatternId): ExperiencePattern {
@@ -169,17 +211,18 @@ export function createExperienceSpec(
 }
 
 /**
- * `to` with the maker's own voice from `from`: their colours and their opening
- * words. They are the maker's, not a pattern's or a preset's, so they follow
+ * `to` with the maker's own voice from `from`: their colours, their opening
+ * words and what they let visitors turn on. They are the maker's, not a pattern's or a preset's, so they follow
  * the experience through either.
  */
 export function carryExperienceVoice(from: ExperienceSpec, to: ExperienceSpec): ExperienceSpec {
-  const { opening: _opening, ...rest } = to;
+  const { opening: _opening, senses: _senses, ...rest } = to;
   const { signature: _signature, ...style } = to.style;
   return {
     ...rest,
     style: from.style.signature ? { ...style, signature: { ...from.style.signature } } : style,
     ...(from.opening ? { opening: { ...from.opening } } : {}),
+    ...(from.senses ? { senses: { ...from.senses } } : {}),
   };
 }
 

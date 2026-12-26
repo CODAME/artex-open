@@ -205,7 +205,7 @@ const TOP_KEYS = [
 
 export function validateExperienceSpec(input: unknown): ExperienceSpecValidation {
   const c = new Checker();
-  const s = c.obj(input, "", TOP_KEYS, ["opening"]);
+  const s = c.obj(input, "", TOP_KEYS, ["opening", "senses"]);
   if (!s) return { valid: false, spec: null, errors: c.errors };
   const L = EXPERIENCE_LIMITS;
 
@@ -231,8 +231,14 @@ export function validateExperienceSpec(input: unknown): ExperienceSpecValidation
         c.slug(o.orgSlug, `${p}.orgSlug`);
         c.slug(o.slug, `${p}.slug`);
       }
+    } else if (kind === "artist-event") {
+      const o = c.obj(raw, p, ["kind", "artistSlug", "slug"]);
+      if (o) {
+        c.slug(o.artistSlug, `${p}.artistSlug`);
+        c.slug(o.slug, `${p}.slug`);
+      }
     } else {
-      c.fail(`${p}.kind`, "must be one of: collection, org-collection");
+      c.fail(`${p}.kind`, "must be one of: collection, org-collection, artist-event");
     }
   });
 
@@ -272,6 +278,10 @@ export function validateExperienceSpec(input: unknown): ExperienceSpecValidation
     c.int(style.density, "style.density", 0, 100);
   }
 
+  if ("senses" in s) {
+    const senses = c.obj(s.senses, "senses", ["hand", "sound", "swipe", "clap"]);
+    if (senses) for (const key of ["hand", "sound", "swipe", "clap"]) c.bool(senses[key], `senses.${key}`);
+  }
   if ("opening" in s) {
     const opening = c.obj(s.opening, "opening", ["statement", "signedBy"]);
     if (opening) {

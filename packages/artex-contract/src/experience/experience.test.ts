@@ -75,9 +75,11 @@ describe("patterns and presets", () => {
 });
 
 describe("validateExperienceSpec", () => {
-  it("takes exactly one collection, an artist's or an org's, and nothing else", () => {
+  it("takes exactly one collection or event, an artist's or an org's, and nothing else", () => {
     const spec = baseSpec();
     expect(validateExperienceSpec({ ...spec, sources: [{ kind: "org-collection", orgSlug: "an-org", slug: "vol-8" }] }).valid).toBe(true);
+    expect(validateExperienceSpec({ ...spec, sources: [{ kind: "artist-event", artistSlug: "mira", slug: "open-studio" }] }).valid).toBe(true);
+    expect(validateExperienceSpec({ ...spec, sources: [{ kind: "artist-event", orgSlug: "an-org", slug: "vol-8" }] }).valid).toBe(false);
     expect(validateExperienceSpec({ ...spec, sources: [] }).errors[0]?.path).toBe("sources");
     expect(validateExperienceSpec({ ...spec, sources: [...spec.sources, ...spec.sources] }).valid).toBe(false);
     const portfolio = validateExperienceSpec({ ...spec, sources: [{ kind: "artist", artistId: "someone" }] });

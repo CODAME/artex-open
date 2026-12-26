@@ -36,13 +36,15 @@ export const EXPERIENCE_CREATION_MODES: readonly ExperienceCreationMode[] = [
 ];
 
 /** The runtime's renderers. A pattern picks one; the spec stays the same shape. */
-export type ExperiencePatternId = "story" | "constellation" | "immersion" | "index" | "wall";
+export type ExperiencePatternId = "story" | "constellation" | "immersion" | "index" | "wall" | "ribbon" | "relief";
 export const EXPERIENCE_PATTERN_IDS: readonly ExperiencePatternId[] = [
   "story",
   "constellation",
   "immersion",
   "index",
   "wall",
+  "ribbon",
+  "relief",
 ];
 
 // ─── Content ──────────────────────────────────────────────────────────────────
@@ -58,13 +60,16 @@ export const EXPERIENCE_PATTERN_IDS: readonly ExperiencePatternId[] = [
  * (docs/artist-collections.md): an artist's collection, series or exhibition
  * (`/collections/:slug`), or an org's gallery (`/orgs/:orgSlug/:slug`). An
  * org's event is a gallery too and is named the same way, `org-collection`; its
- * works are its lineup (owner decision, Bruno, 2026-12-24).
+ * works are its lineup (owner decision, Bruno, 2026-12-24). An artist's own
+ * event (`/people/:artistSlug/events/:slug`) is kept under the artist, so it
+ * has a kind of its own, `artist-event` (#8582); its works are its lineup too.
  */
 export type ExperienceContentSource =
   | { kind: "collection"; slug: string }
-  | { kind: "org-collection"; orgSlug: string; slug: string };
+  | { kind: "org-collection"; orgSlug: string; slug: string }
+  | { kind: "artist-event"; artistSlug: string; slug: string };
 
-export const EXPERIENCE_CONTENT_SOURCE_KINDS = ["collection", "org-collection"] as const;
+export const EXPERIENCE_CONTENT_SOURCE_KINDS = ["collection", "org-collection", "artist-event"] as const;
 
 export interface ExperienceSelection {
   /**
@@ -172,6 +177,24 @@ export interface ExperienceSound {
   /** 0..100. */
   volume: number;
 }
+
+/**
+ * What a visitor may turn on besides touch, mouse and keyboard. Pointing,
+ * pinching and pulling mean the same in every experience and are not a choice;
+ * the maker chooses only what is offered, and the two extras.
+ */
+export interface ExperienceSenses {
+  /** Offer hand control through the visitor's camera. */
+  hand: boolean;
+  /** Offer to move the works with the sound of the visitor's room. */
+  sound: boolean;
+  /** Extra: an open hand swept sideways turns to the next work. */
+  swipe: boolean;
+  /** Extra: a clap turns to the next work. Best in a quiet room. */
+  clap: boolean;
+}
+
+export const EXPERIENCE_SENSES_DEFAULT: Readonly<ExperienceSenses> = { hand: true, sound: true, swipe: true, clap: false };
 
 export type ExperienceRelationshipKind = "visual" | "emotional" | "semantic" | "artist" | "collection";
 export const EXPERIENCE_RELATIONSHIP_KINDS: readonly ExperienceRelationshipKind[] = [
@@ -287,6 +310,8 @@ export interface ExperienceSpec {
   artwork: ExperienceArtworkPresentation;
   navigation: ExperienceNavigation;
   sound: ExperienceSound;
+  /** What a visitor may turn on. Absent: EXPERIENCE_SENSES_DEFAULT. */
+  senses?: ExperienceSenses;
   relationships: ExperienceRelationships;
   composition: ExperienceComposition;
   rules: ExperienceRule[];
@@ -295,6 +320,9 @@ export interface ExperienceSpec {
   accessibility: ExperienceAccessibility;
   publishing: ExperiencePublishing;
 }
+
+/** What this experience offers a visitor's hand and room. */
+export const experienceSenses = (spec: Pick<ExperienceSpec, "senses">): ExperienceSenses => ({ ...EXPERIENCE_SENSES_DEFAULT, ...spec.senses });
 
 // ─── Resolved content (what a runtime renders) ────────────────────────────────
 
