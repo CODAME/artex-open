@@ -146,7 +146,8 @@ function validateShaderPass(pass: ShaderPassConfig, seenIds: Set<string>): void 
     throw new PieceConfigError("invalid_shader_pass", `Duplicate shader pass id "${pass.id}".`);
   }
   seenIds.add(pass.id);
-  if (!pass.shaderId.trim()) {
+  // A WebGPU pass names a TSL graph and leaves `shaderId` empty (docs/shaders.md).
+  if (!pass.shaderId.trim() && !pass.tslGraph?.scriptId?.trim()) {
     throw new PieceConfigError("invalid_shader_pass", `Pass "${pass.id}" must reference a shader.`);
   }
 }

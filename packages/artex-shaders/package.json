@@ -21,6 +21,7 @@
     "./tsl": "./src/tsl/index.ts",
     "./tsl/living-field": "./src/tsl/graphs/livingField.ts",
     "./tsl-script-ids": "./src/tsl/scriptIds.ts",
+    "./tsl-controls": "./src/tsl/controls.ts",
     "./reuse-licenses": "./src/reuseLicenses.ts"
   },
   "devDependencies": {

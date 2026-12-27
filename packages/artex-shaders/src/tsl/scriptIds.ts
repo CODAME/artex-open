@@ -168,6 +168,14 @@ export const LIVING_FIELD_TSL_LIVE_VECTORS = {
   colorAccent: "uColorAccent",
 } as const;
 
+/** The six living systems (`graphs/living*.ts`). Referenced by stored piece configs: never change them. */
+export const DEPTH_LIGHT_TSL_SCRIPT_ID = "depth-light-tsl";
+export const FINISH_TSL_SCRIPT_ID = "finish-tsl";
+export const SWARM_TSL_SCRIPT_ID = "swarm-tsl";
+export const CURRENT_TSL_SCRIPT_ID = "current-tsl";
+export const MIRROR_TSL_SCRIPT_ID = "mirror-tsl";
+export const DAY_TSL_SCRIPT_ID = "day-tsl";
+
 /** Live uniforms each builtin TSL graph declares, by `scriptId`. Graphs that declare none are absent. */
 export const TSL_GRAPH_LIVE_UNIFORMS: Readonly<Record<string, readonly string[]>> = {
   [FLOWER_SDF_TSL_SCRIPT_ID]: FLOWER_SDF_TSL_LIVE_UNIFORMS,
@@ -176,6 +184,7 @@ export const TSL_GRAPH_LIVE_UNIFORMS: Readonly<Record<string, readonly string[]>
   [PHONE_GLITCH_SPLIT_TSL_SCRIPT_ID]: PHONE_GLITCH_SPLIT_TSL_LIVE_UNIFORMS,
   [LIVING_FIELD_TSL_SCRIPT_ID]: LIVING_FIELD_TSL_LIVE_UNIFORMS,
   [IDENTITY_ECHO_TSL_SCRIPT_ID]: IDENTITY_ECHO_TSL_LIVE_UNIFORMS,
+  [DAY_TSL_SCRIPT_ID]: ["uDayHour"],
 };
 
 /**

@@ -195,6 +195,15 @@ describe("Use Case 1: WebGL Shader — shaderStack + parameters", () => {
     }); }).toThrow("must reference a shader");
   });
 
+  it("accepts a WebGPU pass, which names a graph and no GLSL shader", () => {
+    expect(() => { validateShaderStack({
+      passes: [{ id: "p1", shaderId: "", params: {}, tslGraph: { scriptId: "flow-field-tsl" } }],
+    }); }).not.toThrow();
+    expect(() => { validateShaderStack({
+      passes: [{ id: "p1", shaderId: "", params: {}, tslGraph: { scriptId: " " } }],
+    }); }).toThrow("must reference a shader");
+  });
+
   it("rejects out-of-range resolutionScale", () => {
     expect(() => { validateShaderStack({
       passes: [{ id: "p1", shaderId: "s1", params: {} }],

@@ -149,6 +149,9 @@ describe("builtinShaderAuthorship", () => {
       "rafaelamascaro-motion-01-artex": "Rafaela Mascaro",
       "kesson-voyage": "Kesson",
       "kesson-kifs-fractal-artex": "Kesson",
+      "anemone-dustfield-artex": "Bruno Fonzi",
+      "golden-electric-spiral-artex": "Bruno Fonzi",
+      "verdant-synapse-web-artex": "Bruno Fonzi",
     };
 
     for (const [id, expectedOwner] of Object.entries(artistNamed)) {

@@ -19,6 +19,12 @@ import { REEDED_GLASS_TSL_GRAPH } from "./graphs/reededGlass";
 import { PHONE_CHROMATIC_WARP_TSL_GRAPH } from "./graphs/phoneChromaticWarp";
 import { PHONE_GLITCH_SPLIT_TSL_GRAPH } from "./graphs/phoneGlitchSplit";
 import { LIVING_FIELD_TSL_GRAPH } from "./graphs/livingField";
+import { DEPTH_LIGHT_TSL_GRAPH } from "./graphs/livingDepth";
+import { SWARM_TSL_GRAPH } from "./graphs/livingSwarm";
+import { CURRENT_TSL_GRAPH } from "./graphs/livingCurrent";
+import { MIRROR_TSL_GRAPH } from "./graphs/livingMirror";
+import { DAY_TSL_GRAPH } from "./graphs/livingDay";
+import { FINISH_TSL_GRAPH } from "./graphs/livingFinish";
 import { ARTEX_BASE_TSL_GRAPH } from "./graphs/artexBase";
 
 /** All builtin TSL graphs, in registration order. */
@@ -32,6 +38,12 @@ export const BUILTIN_TSL_GRAPH_LIBRARY: readonly TslGraphEntry[] = [
   PHONE_CHROMATIC_WARP_TSL_GRAPH,
   PHONE_GLITCH_SPLIT_TSL_GRAPH,
   LIVING_FIELD_TSL_GRAPH,
+  DEPTH_LIGHT_TSL_GRAPH,
+  SWARM_TSL_GRAPH,
+  CURRENT_TSL_GRAPH,
+  MIRROR_TSL_GRAPH,
+  DAY_TSL_GRAPH,
+  FINISH_TSL_GRAPH,
   ARTEX_BASE_TSL_GRAPH,
 ];
 
@@ -48,6 +60,7 @@ export * from "./graphs/phoneChromaticWarp";
 export * from "./graphs/phoneGlitchSplit";
 export * from "./graphs/livingField";
 export * from "./graphs/artexBase";
+export { TSL_GRAPH_CONTROLS, TSL_PICKER_ITEMS, defaultTslParams } from "./controls";
 export { hash21, hash22, valueNoise2D, fbm } from "./helpers/noise";
 export { fromDisplay, toDisplay, toDisplay4 } from "./helpers/displaySpace";
 export {

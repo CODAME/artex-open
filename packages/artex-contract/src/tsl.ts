@@ -118,6 +118,42 @@ export interface TslChannelInputs {
   resolutions: readonly [TslVec2Uniform, TslVec2Uniform, TslVec2Uniform, TslVec2Uniform];
 }
 
+/**
+ * The piece's depth map (`config.assets.depth` in a package): one grey image
+ * the artist made or approved in the Studio, white near and black far. Read as
+ * data, so a sample is the stored value, not a decoded colour. A piece without
+ * one samples 0 and reports `present` 0, so a graph can choose its own relief.
+ */
+export interface TslDepthInputs {
+  texture: TslTextureUniform;
+  /** Its size in pixels; 1x1 while the piece has none. */
+  resolution: TslVec2Uniform;
+  /** 1 while a depth map is loaded, else 0. */
+  present: TslScalarUniform;
+}
+
+/** How large a buffer is and how it is read. Sizes are read every frame. */
+export interface TslBufferOptions {
+  /** Width and height as a share of the frame, 0..1. Default 1. */
+  scale?: number;
+  /** A fixed size in pixels instead, for a grid whose cells mean something. */
+  size?: () => readonly [number, number];
+  /** `"nearest"` when neighbouring cells must not blend. Default `"linear"`. */
+  filter?: "linear" | "nearest";
+}
+
+/** What one point looks like, as nodes over its index (`cell`) in the grid. */
+export interface TslPointNodes {
+  /** Centre in uv space from the top-left, as a pass's `uv()` reads. */
+  position: Node<"vec2">;
+  /** Diameter in frame pixels. */
+  size: Node<"float">;
+  /** Straight (not premultiplied) colour and opacity. */
+  color: Node<"vec4">;
+  /** 0 draws the full square (tiles that leave no gaps), 1 a soft disc. */
+  roundness: Node<"float">;
+}
+
 /** Inputs handed to a graph factory when building one shader pass. */
 export interface TslPassInputs {
   /** Source artwork texture node. Equal to `prevPass` for the first pass. */
@@ -154,7 +190,8 @@ export interface TslPassInputs {
    * declaration; the returned node holds `initial` until the host writes it.
    *
    * The host writes, in order: the standard interaction names (`uProximity`,
-   * `uAudioLevel`, `uBassLevel`, `uCameraLevel`) from `interaction`, then its
+   * `uAudioLevel`, `uBassLevel`, `uCameraLevel`) from `interaction` and
+   * `uDayHour` (the local clock, hours since midnight), then its
    * global uniforms (stack binding outputs, `uVoice*` envelopes), which win.
    * So a graph that reads `liveUniform("uProximity")` gets the raw signal
    * where no binding targets it and the binding's smoothed value where one
@@ -178,6 +215,29 @@ export interface TslPassInputs {
   face: TslFaceInputs;
   /** The shader channels iChannel0..3 (see `TslChannelInputs`). */
   channels: TslChannelInputs;
+  /** The piece's depth map (see `TslDepthInputs`). */
+  depth: TslDepthInputs;
+  /**
+   * Seconds since the previous frame, capped at 1/20 so a stalled tab does not
+   * throw a simulation across the frame. 0 on the first frame.
+   */
+  frameDelta: TslScalarUniform;
+  /**
+   * A half-float image this pass keeps between frames, for anything that needs
+   * memory or a cheap blur. `build` receives the buffer as it was last frame
+   * (zero everywhere on the first one) and returns what it becomes; the
+   * returned node samples the newest result. Buffers run once a frame in the
+   * order they were declared, before the pass draws, so a later one may sample
+   * an earlier one's newest result. Values are stored as written, with no
+   * colour encoding and no blending. A graph that declares none costs nothing.
+   */
+  buffer: (options: TslBufferOptions, build: (previous: TslTextureUniform) => TslColorNode) => TslTextureUniform;
+  /**
+   * A frame-sized image of up to `size()[0] * size()[1]` points, drawn after
+   * the buffers. `build` gets each point's cell in that grid as a uv, so it can
+   * read its own cell of a same-sized buffer. The result is premultiplied.
+   */
+  points: (size: () => readonly [number, number], build: (cell: Node<"vec2">) => TslPointNodes) => TslTextureUniform;
   /** Live interaction signals from the signal bus, normalised to [0, 1]. */
   interaction: {
     audioLevel: TslScalarUniform;
@@ -202,6 +262,24 @@ export interface TslGraphEntry {
   tags: string[];
   /** The graph builder. */
   factory: TslGraphFactory;
+}
+
+/**
+ * One control a graph offers an artist, for the Studio's settings panel. Data
+ * only, kept apart from the graphs so light code can list it.
+ */
+export interface TslGraphControl {
+  /** The pass param it writes (`ShaderPassConfig.params`). */
+  param: string;
+  label: string;
+  /** What moving it does, in one plain sentence. */
+  hint: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  /** Heading it sits under, when a graph has enough controls to group. */
+  group?: string;
 }
 
 /**

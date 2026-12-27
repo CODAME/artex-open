@@ -22,6 +22,7 @@ function build(graph: TslGraphEntry): { scalars: Set<string>; vectors: Set<strin
   const scalars = new Set<string>();
   const lv = stubLiveVectors();
   const inputs: TslPassInputs = {
+    ...lv,
     source: texture(tex),
     prevPass: texture(tex),
     previousSource: texture(tex),
@@ -29,8 +30,6 @@ function build(graph: TslGraphEntry): { scalars: Set<string>; vectors: Set<strin
     image: stubImageInputs(),
     face: stubFaceInputs(),
     channels: stubChannelInputs(),
-    liveVec2: lv.liveVec2,
-    liveVec3: lv.liveVec3,
     liveUniform(name: string, initial = 0) {
       scalars.add(name);
       return uniforms.get(name) ?? uniform(initial);

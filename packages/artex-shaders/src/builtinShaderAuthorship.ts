@@ -112,6 +112,9 @@ const byArtex = (attributionNote: string | null = null): BuiltinShaderAuthorship
   attributionNote,
 });
 
+/** The author of the sixteen experiments credited below. */
+const BRUNO_FONZI = "Bruno Fonzi";
+
 /**
  * Keyed by the shader id `builtinShaderLibrary.ts` derives from the filename.
  *
@@ -222,28 +225,60 @@ export const BUILTIN_SHADER_AUTHORSHIP: Record<string, BuiltinShaderAuthorship> 
   "phone-glitch-split-artex": byArtex("Written as a trigger shader for the \"holding a phone\" gesture."),
 
   // --- Author not recorded --------------------------------------------------
-  // Procedural pieces written from a visual reference. The code reads as
-  // original and the note is what the file offered, but "reads as original" is
-  // not evidence of who wrote it, so none of these claim an author.
-  "anemone-dustfield-artex": unattributed("Source header cites a media reference id only."),
-  "cobalt-petal-plume-artex": unattributed("Inspired by a luminous blue floral plume with particulate spray."),
-  "comic-wall-mosaic-artex": unattributed("Inspired by a pinned, hand-drawn comic board on a textured wall."),
-  "filament-column-artex": unattributed("Source header cites a video reference only."),
-  "ghost-flora-column-artex": unattributed("Source header cites a media reference id only."),
-  "gif-tile-dancer-grid-artex": unattributed("GIF-inspired tiled dancer wall."),
-  "golden-electric-spiral-artex": unattributed("Rewritten for ARTEX compositing; the source it was rewritten from is not named."),
-  "golden-porous-rift-artex": unattributed("Inspired by a molten, porous golden cavern."),
-  "lavender-poppy-veils-artex": unattributed("Source header cites a media reference id only."),
-  "lupine-apparition-artex": unattributed("Source header cites a media reference id only."),
-  "masterpiece-mesh-artex": unattributed("Uses uploaded media as a single moving artwork inside the filament body."),
-  "modbod-normal-iridescent-artex": unattributed(
-    "Inspired by modbod3d-gifgen: MeshNormalMaterial mapped onto a spinning body. "
-    + "\"ModBod\" names the subject, not a signed author.",
-  ),
-  "neon-botanical-filaments-artex": unattributed("Inspired by translucent wireframe floral references."),
-  "pastel-wave-trails-artex": unattributed("p5-style layered gradient wave ribbons translated into a single-pass shader."),
-  "reactive-compute-splat-bloom-artex": unattributed("Inspired by suspended liquid curl references."),
-  "verdant-synapse-web-artex": unattributed("Inspired by glowing green membrane strands and synaptic nodes."),
+  // --- Bruno Fonzi's experiments ------------------------------------------------
+  // Credited on his word (owner statement, 2026-12-26): he made all sixteen. They
+  // are experiments with no reuse terms stated, so the license stays null and
+  // each reads "license-missing", not reusable. The note is what the file says of
+  // its own reference.
+  "anemone-dustfield-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Source header cites a media reference id only.",
+  }),
+  "cobalt-petal-plume-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by a luminous blue floral plume with particulate spray.",
+  }),
+  "comic-wall-mosaic-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by a pinned, hand-drawn comic board on a textured wall.",
+  }),
+  "filament-column-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Source header cites a video reference only.",
+  }),
+  "ghost-flora-column-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Source header cites a media reference id only.",
+  }),
+  "gif-tile-dancer-grid-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "GIF-inspired tiled dancer wall.",
+  }),
+  "golden-electric-spiral-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Rewritten for ARTEX compositing; the source it was rewritten from is not named.",
+  }),
+  "golden-porous-rift-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by a molten, porous golden cavern.",
+  }),
+  "lavender-poppy-veils-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Source header cites a media reference id only.",
+  }),
+  "lupine-apparition-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Source header cites a media reference id only.",
+  }),
+  "masterpiece-mesh-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Uses uploaded media as a single moving artwork inside the filament body.",
+  }),
+  "modbod-normal-iridescent-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by modbod3d-gifgen: MeshNormalMaterial mapped onto a spinning body. "
+      + "\"ModBod\" names the subject, not a signed author.",
+  }),
+  "neon-botanical-filaments-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by translucent wireframe floral references.",
+  }),
+  "pastel-wave-trails-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "p5-style layered gradient wave ribbons translated into a single-pass shader.",
+  }),
+  "reactive-compute-splat-bloom-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by suspended liquid curl references.",
+  }),
+  "verdant-synapse-web-artex": authoredBy(BRUNO_FONZI, {
+    attributionNote: "Inspired by glowing green membrane strands and synaptic nodes.",
+  }),
 };
 
 /**
