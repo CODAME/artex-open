@@ -184,6 +184,12 @@ export const TSL_GRAPH_LIVE_UNIFORMS: Readonly<Record<string, readonly string[]>
   [PHONE_GLITCH_SPLIT_TSL_SCRIPT_ID]: PHONE_GLITCH_SPLIT_TSL_LIVE_UNIFORMS,
   [LIVING_FIELD_TSL_SCRIPT_ID]: LIVING_FIELD_TSL_LIVE_UNIFORMS,
   [IDENTITY_ECHO_TSL_SCRIPT_ID]: IDENTITY_ECHO_TSL_LIVE_UNIFORMS,
+  // The living systems: what each graph declares itself, plus `uProximity`
+  // where it reads the visitor (`helpers/living.ts`). `living.liveUniforms.test.ts`
+  // holds these to the graph sources.
+  [DEPTH_LIGHT_TSL_SCRIPT_ID]: ["uAudioLevel", "uProximity"],
+  [SWARM_TSL_SCRIPT_ID]: ["uBassLevel", "uProximity"],
+  [CURRENT_TSL_SCRIPT_ID]: ["uAudioLevel", "uBassLevel", "uProximity"],
   [DAY_TSL_SCRIPT_ID]: ["uDayHour"],
 };
 

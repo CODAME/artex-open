@@ -9,6 +9,8 @@ import {
 import { normalizeReferenceEffectRecipeData } from "./referenceEffectRecipeContract";
 import { normalizeReferenceVideoExperienceData } from "./referenceVideoContract";
 
+export { completePalette, LIVING_FIELD_DEFAULTS, withCompletePalette, type PaletteKey } from "./livingFieldPalette";
+
 export const ARTEX_CONFIG_VERSION = 1;
 export const ARTEX_PROJECT_PACKAGE_VERSION = 1;
 

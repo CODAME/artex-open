@@ -424,6 +424,8 @@ export type ArtexNotificationType =
   /** An org started or stopped keeping, as its own, a work it commissioned that credits this artist (#8202). */
   | "work_kept_by_org"
   | "work_unkept_by_org"
+  /** An org added this artist's work to one of its events, collections or programs (#8794). */
+  | "work_added_by_org"
   | "credit_proposal"
   | "credit_accepted"
   | "credit_amended"
