@@ -10,7 +10,9 @@ import { TSL_GRAPH_LIVE_UNIFORMS } from "../scriptIds";
  */
 const dir = new URL(".", import.meta.url);
 const helper = readFileSync(new URL("../helpers/living.ts", import.meta.url), "utf8");
-const names = (source: string) => [...source.matchAll(/liveUniform\("([A-Za-z_]+)"/g)].map((match) => match[1]);
+const names = (source: string) => [...source.matchAll(/liveUniform\(\s*"([A-Za-z0-9_]+)"/g)].map((match) => match[1]);
+/** Every mention, however it is used: an alias or a name held in a variable must fail here, not go unlisted. */
+const mentions = (source: string) => [...source.matchAll(/\bliveUniform\b/g)].length;
 
 describe("the living systems' live uniforms", () => {
   // The Living Field is a ported artwork, not a living system: `imagePorts.test.ts` pins its list by building the graph.
@@ -19,6 +21,7 @@ describe("the living systems' live uniforms", () => {
   it("finds the graphs and the visitor's own input", () => {
     expect(files.length).toBeGreaterThanOrEqual(6);
     expect(names(helper)).toEqual(["uProximity"]);
+    expect(mentions(helper)).toBe(1);
   });
 
   it.each(files)("%s lists exactly what it declares", (file) => {
@@ -28,6 +31,8 @@ describe("the living systems' live uniforms", () => {
     const scriptIds = readFileSync(new URL("../scriptIds.ts", import.meta.url), "utf8");
     const value = new RegExp(`export const ${id as string} = "([^"]+)"`).exec(scriptIds)?.[1];
     expect(value).toBeTruthy();
+    expect(names(source), "every liveUniform name is written as a string").toHaveLength(mentions(source));
+    expect(source, "helpers that declare live uniforms of their own are not counted here").not.toMatch(/from "[^"]*(artexImage|evolutionEffects)"/);
     const declared = new Set(names(source));
     if (/\bvisitor\(/.test(source)) for (const name of names(helper)) declared.add(name);
     expect([...(TSL_GRAPH_LIVE_UNIFORMS[value as string] ?? [])].sort()).toEqual([...declared].sort());

@@ -255,6 +255,8 @@ export interface PublicWorkCollection {
   } | null;
   /** The published experience the page opens in, when the artist turned that on. Absent from an older API. */
   openingExperienceId?: string | null;
+  /** Or it opens in Showcase's own views. Absent from an older API. */
+  opensInShowcase?: boolean;
   updatedAt: string | null;
   workCount: number;
   /** True when membership exceeded the server's per-page cap and was cut. */

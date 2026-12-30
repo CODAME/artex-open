@@ -32,7 +32,9 @@ import type { ArtworkStateConfig, TriggerRule } from "../v2/types";
  *
  * `needsBanner` triggers a `synth_v1_module_inexact` warning when set
  * — for cases where the V3 mapping is a "close enough" fallback rather
- * than a 1:1 port.
+ * than a 1:1 port. On a mapping with no pass and no evolution rule, the
+ * module is left out and the warning is `v1_module_left_out`, which asks
+ * the artist to act.
  */
 export interface V1ModuleMapping {
   /** Map to a V3 shader-stack pass. */
@@ -60,24 +62,16 @@ export interface V1ModuleMapping {
  *   feedback           4 pieces
  */
 export const V1_MODULE_TO_V3: Record<string, V1ModuleMapping | undefined> = {
+  // Flow and depth bent the artwork itself. No V3 pass does that, and a
+  // stand-in shader would cover the piece's own, so they add no pass and the
+  // artist is told instead (#8943).
   "flow-distortion": {
-    pass: {
-      shaderId: "bumped-sinusoidal-warp-artex",
-      paramMap: { intensity: "amplitude", speed: "speed", scale: "frequency" },
-      blendMode: "normal",
-    },
+    needsBanner:
+      "This piece used Flow motion, which bent the artwork. The new format has no equivalent yet, so it was left out. Check how the piece looks before you publish it.",
   },
   "depth-parallax": {
-    pass: {
-      // V3 has no exact parallax-equivalent shader yet. Use the warp
-      // shader as a fallback and surface a banner so the artist knows
-      // the visual won't match V1 perfectly.
-      shaderId: "bumped-sinusoidal-warp-artex",
-      paramMap: { depth: "amplitude", speed: "speed" },
-      blendMode: "screen",
-    },
     needsBanner:
-      "depth-parallax has no exact V3 equivalent yet — using bumped-sinusoidal-warp as a visual fallback. Adjust uniforms in the Composition section if the result drifts.",
+      "This piece used Depth parallax, which moved the artwork in depth. The new format has no equivalent yet, so it was left out. Check how the piece looks before you publish it.",
   },
   "color-evolution": {
     // Not a shader; V1 color-evolution drives a slow palette drift.
@@ -306,17 +300,20 @@ export const V1_TEMPLATE_TO_V3_EVOLUTION: Record<string, (() => EvolutionRuleCon
  *
  * These are best-effort — the C.2.f opt-in flow lets the artist
  * accept or reject the result.
+ *
+ * Every shader here needs an author on record: ARTEX picks it, the artist
+ * does not (#8943, `docs/builtin-shader-attribution.md`).
  */
 export const V1_TEMPLATE_TO_DEFAULT_SHADER: Record<string, string> = {
-  static: "bumped-sinusoidal-warp-artex",
-  breathing: "bumped-sinusoidal-warp-artex",
+  static: "artex-living-field",
+  breathing: "artex-living-field",
   seasonal: "pastel-wave-trails-artex",
-  presence: "bumped-sinusoidal-warp-artex",
+  presence: "artex-living-field",
   dream: "pastel-wave-trails-artex",
-  flowing: "bumped-sinusoidal-warp-artex",
+  flowing: "artex-living-field",
 };
 
-export const V1_DEFAULT_SHADER_FALLBACK = "bumped-sinusoidal-warp-artex";
+export const V1_DEFAULT_SHADER_FALLBACK = "artex-living-field";
 
 // ---------------------------------------------------------------------------
 // Blend mode normalization

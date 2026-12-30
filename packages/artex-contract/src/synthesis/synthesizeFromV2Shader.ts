@@ -153,14 +153,14 @@ function synthesizeShaderPasses(
       });
       continue;
     }
-    if (!mapping.pass) continue; // evolution-rule mapping handled elsewhere
     if (mapping.needsBanner) {
       warnings.push({
-        code: "synth_v1_module_inexact",
+        code: mapping.pass || mapping.evolutionRule ? "synth_v1_module_inexact" : "v1_module_left_out",
         message: mapping.needsBanner,
         field: `artwork.shader_modules[].id=${moduleId}`,
       });
     }
+    if (!mapping.pass) continue; // evolution-rule mapping handled elsewhere
 
     const moduleParams = readObject(moduleObj, "params") ?? {};
     passes.push({

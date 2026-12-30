@@ -158,7 +158,7 @@ describe("V1 synthesis — shader pass (envelope shape)", () => {
     const result = synthesizeFromLegacy(v1Envelope());
     expect(result.warnings.find((w) => w.code === "default_flow_synthesis")).toBeDefined();
     // Falls back to a known V3 shader (per V1_TEMPLATE_TO_DEFAULT_SHADER)
-    expect(result.config.shaderStack?.passes[0]?.shaderId).toBe("bumped-sinusoidal-warp-artex");
+    expect(result.config.shaderStack?.passes[0]?.shaderId).toBe("artex-living-field");
   });
 
   it("emits custom_shader_not_yet_converted (not default_flow_synthesis) when artwork carries a userShaderSource hint", () => {
@@ -246,23 +246,33 @@ describe("V1 synthesis — shader_modules → multi-pass shader-stack", () => {
     projectData: { version: 1, shader: { builtinShaderId: null, shaderParams: {}, shaderBlendMode: "normal" } },
   });
 
-  it("translates flow-distortion to bumped-sinusoidal-warp pass with remapped params", () => {
-    const result = synthesizeFromLegacy(withModules([
-      { id: "flow-distortion", params: { intensity: 0.4, speed: 0.1, scale: 5 } },
-    ]));
-    const passes = result.config.shaderStack?.passes ?? [];
-    expect(passes).toHaveLength(1);
-    expect(passes[0].id).toBe("v1-flow-distortion");
-    expect(passes[0].shaderId).toBe("bumped-sinusoidal-warp-artex");
-    // intensity → amplitude, speed → speed, scale → frequency
-    expect(passes[0].params).toEqual({ amplitude: 0.4, speed: 0.1, frequency: 5 });
+  it.each([
+    ["flow-distortion", "Flow motion"],
+    ["depth-parallax", "Depth parallax"],
+  ])("adds no pass for %s, and tells the artist", (id, label) => {
+    const result = synthesizeFromLegacy(withModules([{ id, params: { speed: 0.1 } }]));
+
+    expect(result.config.shaderStack?.passes.map((p) => [p.id, p.shaderId])).toEqual([
+      ["primary", "artex-living-field"],
+    ]);
+    const notice = result.warnings.find((w) => w.code === "v1_module_left_out");
+    expect(notice?.message).toContain(label);
   });
 
-  it("emits a banner for depth-parallax (no exact V3 equivalent)", () => {
-    const result = synthesizeFromLegacy(withModules([
-      { id: "depth-parallax", params: { depth: 0.2, speed: 0.05 } },
-    ]));
-    expect(result.warnings.find((w) => w.code === "synth_v1_module_inexact")).toBeDefined();
+  it("leaves the piece's own shader uncovered when it also used flow and depth", () => {
+    const envelope = withModules([
+      { id: "flow-distortion", params: { intensity: 0.4 } },
+      { id: "depth-parallax", params: { depth: 0.2 } },
+    ]);
+    const result = synthesizeFromLegacy({
+      ...envelope,
+      projectData: {
+        version: 1,
+        shader: { builtinShaderId: "ghost-flora-column-artex", shaderParams: {}, shaderBlendMode: "normal" },
+      },
+    });
+
+    expect(result.config.shaderStack?.passes.map((p) => p.shaderId)).toEqual(["ghost-flora-column-artex"]);
   });
 
   it("translates color-evolution to an evolution rule, not a shader pass", () => {
@@ -284,8 +294,8 @@ describe("V1 synthesis — shader_modules → multi-pass shader-stack", () => {
       { id: "feedback", params: { decay: 0.85, intensity: 0.4 } },
     ]));
     const passes = result.config.shaderStack?.passes ?? [];
-    // 2 passes (flow-distortion + feedback); color-evolution doesn't add a pass
-    expect(passes.map((p) => p.id)).toEqual(["v1-flow-distortion", "v1-feedback"]);
+    // 1 pass (feedback); flow-distortion and color-evolution add none
+    expect(passes.map((p) => p.id)).toEqual(["v1-feedback"]);
     // 1 evolution rule (from color-evolution)
     const rules = result.config.evolutionRules ?? [];
     expect(rules).toHaveLength(1);

@@ -16,8 +16,11 @@
  */
 import type { ArtexSignalType } from "./v2/types";
 
-/** What must be on for the signal to carry anything. */
-export type LiveSignalNeed = "microphone" | "camera" | "proximity" | "midi" | "location";
+/**
+ * What must be on for the signal to carry anything. Proximity is the camera's
+ * too: a USB proximity adapter exists, but no player starts it.
+ */
+export type LiveSignalNeed = "microphone" | "camera" | "midi" | "location";
 
 export interface LiveSignalEntry {
   id: string;
@@ -36,7 +39,7 @@ const UNIT = [0, 1] as const;
 /** Keyed by `ArtexSignalType`, so a signal added to the contract must be described here to compile. */
 const HARDWARE: Record<ArtexSignalType, Entry> = {
   presence: { label: "Presence", about: "Whether someone is in front of the piece.", kind: "number", range: UNIT, needs: "camera" },
-  proximity: { label: "Proximity", about: "How close the nearest person is.", kind: "number", range: UNIT, needs: "proximity" },
+  proximity: { label: "Proximity", about: "How close the nearest person is.", kind: "number", range: UNIT, needs: "camera" },
   gesture: { label: "Gesture", about: "The name of a recognised hand gesture.", kind: "text", needs: "camera" },
   pose: { label: "Pose", about: "The name of a recognised body pose.", kind: "text", needs: "camera" },
   sound_level: { label: "Sound level", about: "Overall loudness.", kind: "number", range: UNIT, needs: "microphone" },
@@ -47,7 +50,7 @@ const HARDWARE: Record<ArtexSignalType, Entry> = {
   time: { label: "Time", about: "Milliseconds since the page loaded. It only grows, so a rule needs a floor and ceiling in milliseconds.", kind: "number" },
   idle_time: { label: "Idle time", about: "Milliseconds since someone was last seen.", kind: "number", needs: "camera" },
   movement_energy: { label: "Movement", about: "How much movement the camera sees.", kind: "number", range: UNIT, needs: "camera" },
-  stillness_duration: { label: "Stillness", about: "How long the scene has been still. Set by sketch and HTML pieces; no sensor was found that feeds it to a shader rule.", kind: "number" },
+  stillness_duration: { label: "Stillness", about: "How long the scene has been still. The Studio's sketch and HTML previews read it; a shader rule receives nothing from it today.", kind: "number" },
   face_present: { label: "Face present", about: "Whether the camera sees a face.", kind: "number", range: UNIT, needs: "camera" },
   face_x: { label: "Face, left to right", about: "Where the face is across the frame.", kind: "number", range: UNIT, needs: "camera" },
   face_y: { label: "Face, top to bottom", about: "Where the face is down the frame.", kind: "number", range: UNIT, needs: "camera" },
