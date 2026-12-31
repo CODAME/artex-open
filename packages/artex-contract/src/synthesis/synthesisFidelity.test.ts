@@ -32,6 +32,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { detectLegacyKind, synthesizeFromLegacy } from "./synthesizeFromLegacy";
+import { getComposition } from "../v3/types";
 import { validatePieceConfig } from "../v3/validation";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -140,6 +141,14 @@ describe("synthesizer fidelity (against committed fixtures)", () => {
           );
         }
         expect(critical).toEqual([]);
+      });
+
+      // Older saves kept the file extension in the id, and no player finds that.
+      it("names its shaders without a file extension", () => {
+        const { config } = synthesizeFromLegacy(input);
+        const passes = getComposition(config).flatMap((block) => (block.kind === "shader-stack" ? block.config.passes : []));
+        expect(passes.length).toBeGreaterThan(0);
+        for (const pass of passes) expect(pass.shaderId).not.toMatch(/-(glsl|frag)$/);
       });
 
       it("preserves the piece title", () => {

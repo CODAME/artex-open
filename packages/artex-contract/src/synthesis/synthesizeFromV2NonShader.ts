@@ -53,7 +53,7 @@ export function synthesizeFromV2P5(projectData: unknown): NonShaderSynthesisOutp
   if (!p5Config || typeof p5Config !== "object") {
     warnings.push({
       code: "missing_p5_source",
-      message: "This piece was tagged as a P5 sketch but has no sketch source on disk. The synthesized config has an empty sketch placeholder — paste the source back in to keep playing.",
+      message: "This piece is a p5.js sketch, but its code is missing. The updated piece has an empty sketch: paste the code back in so it plays.",
       blockId: PRIMARY_BLOCK_ID,
     });
     return {
@@ -68,7 +68,7 @@ export function synthesizeFromV2P5(projectData: unknown): NonShaderSynthesisOutp
   if (code.length === 0) {
     warnings.push({
       code: "missing_p5_source",
-      message: "Sketch source is empty on disk. The synthesized config has an empty sketch placeholder — paste the source back in to keep playing.",
+      message: "This sketch's code is empty. The updated piece has an empty sketch: paste the code back in so it plays.",
       blockId: PRIMARY_BLOCK_ID,
     });
   }
@@ -78,8 +78,8 @@ export function synthesizeFromV2P5(projectData: unknown): NonShaderSynthesisOutp
       warnings.push({
         code: "restricted_p5_api",
         message:
-          `This sketch uses ${label}, which the V3 sandbox doesn't allow. The piece will keep playing on its current archive, ` +
-          "but re-saving may break those features. Use ARTEX signal sources for camera/audio input instead.",
+          `This sketch uses ${label}, which the new format doesn't allow. That part may stop working after you save. ` +
+          "For camera or sound, use the ARTEX signals instead.",
         blockId: PRIMARY_BLOCK_ID,
       });
     }
@@ -122,7 +122,7 @@ export function synthesizeFromV2Html(projectData: unknown): NonShaderSynthesisOu
   if (inlineHtml.length === 0) {
     warnings.push({
       code: "missing_html_source",
-      message: "This piece was tagged as an HTML experience but has no HTML source on disk. The synthesized config has an empty placeholder — paste the source back in to keep playing.",
+      message: "This piece is an HTML experience, but its code is missing. The updated piece is empty: paste the code back in so it plays.",
       blockId: PRIMARY_BLOCK_ID,
     });
   }
@@ -202,7 +202,7 @@ export function synthesizeFromPlugin(projectData: unknown): NonShaderSynthesisOu
   if (!isUsableManifest) {
     warnings.push({
       code: "missing_plugin_manifest",
-      message: "This piece was detected as plugin-rendered but has no plugin manifest on disk. The synthesized config carries an empty plugin block — re-import to restore.",
+      message: "This piece runs on a plugin, but the plugin's details are missing. The updated piece has an empty plugin: import the piece again to restore it.",
       blockId: PRIMARY_BLOCK_ID,
     });
   }

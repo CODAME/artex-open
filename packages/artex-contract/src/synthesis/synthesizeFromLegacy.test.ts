@@ -201,14 +201,17 @@ describe("V1 synthesis — shader pass (envelope shape)", () => {
     expect(result.warnings.filter((w) => w.code === "non_numeric_shader_param")).toHaveLength(2);
   });
 
-  it("maps shader.shaderMix into globalParams.effectStrength", () => {
-    const result = synthesizeFromLegacy(v1Envelope({
-      projectData: { shader: { builtinShaderId: "x", shaderMix: 0.65 } },
-    }));
-    expect(result.config.shaderStack?.globalParams?.effectStrength).toBe(0.65);
+  it("keeps the saved strength, and says the fade over the artwork is not carried", () => {
+    const shader = { builtinShaderId: "x", shaderEffectStrength: 1.44 };
+    const convert = (shaderMix: number) =>
+      synthesizeFromLegacy(v1Envelope({ projectData: { shader: { ...shader, shaderMix } } }));
+    const faded = convert(0.5);
+    expect(faded.config.shaderStack?.globalParams).toEqual({ effectStrength: 1.44 });
+    expect(faded.warnings.map((w) => w.code)).toContain("shader_mix_not_carried");
+    expect(convert(1).warnings.map((w) => w.code)).not.toContain("shader_mix_not_carried");
   });
 
-  it("omits globalParams when shaderMix is absent", () => {
+  it("omits globalParams when no strength was saved", () => {
     const result = synthesizeFromLegacy(v1Envelope({
       projectData: { shader: { builtinShaderId: "x" } },
     }));

@@ -91,7 +91,7 @@ export function synthesizeFromV2Shader(input: LegacyPackageEnvelope): V1ShaderSy
     : (titleProj && titleProj.length > 0 ? titleProj : "Untitled");
 
   const passes = synthesizeShaderPasses(projectData, artwork, warnings);
-  const globalParams = synthesizeGlobalParams(projectData);
+  const globalParams = synthesizeGlobalParams(projectData, passes, warnings);
   const evolutionRules = synthesizeEvolutionRules(artwork, warnings);
   const behaviour = synthesizeBehaviour(artwork, warnings);
   const gestureBindings = synthesizeGestureBindings(artwork, warnings);
@@ -128,7 +128,7 @@ function synthesizeShaderPasses(
   // 1. Primary shader from project.json `shader.builtinShaderId`.
   const shaderState = readObject(projectData, "shader");
   if (shaderState) {
-    const builtinShaderId = readString(shaderState, "builtinShaderId");
+    const builtinShaderId = normalizeBuiltinShaderId(readString(shaderState, "builtinShaderId"));
     if (builtinShaderId && builtinShaderId.length > 0) {
       passes.push(buildPrimaryPass(shaderState, builtinShaderId, warnings));
     }
@@ -148,7 +148,7 @@ function synthesizeShaderPasses(
     if (!mapping) {
       warnings.push({
         code: "unknown_v1_module",
-        message: `V1 module "${moduleId}" has no V3 mapping. Skipped — review the Composition section after import.`,
+        message: `This piece used an effect called "${moduleId}" that the new format doesn't have, so it was left out. Check the Composition section after the update.`,
         field: `artwork.shader_modules[].id=${moduleId}`,
       });
       continue;
@@ -171,6 +171,21 @@ function synthesizeShaderPasses(
     });
   }
 
+  // An artist's own GLSL, or one from the shared library, has no V3 pass yet.
+  // Said whether or not an effect module left another pass behind.
+  const hasCustomShader = !passes.some((pass) => pass.id === PRIMARY_PASS_ID)
+    && (readString(shaderState ?? {}, "userShaderPatched")
+      || ["userShaderSource", "userShaderName", "sharedShaderId"].some((key) => readString(artwork, key) !== null));
+  if (hasCustomShader) {
+    warnings.push({
+      code: "custom_shader_not_yet_converted",
+      message:
+        `This piece uses a custom or shared shader that can't be carried over yet${passes.length === 0 ? ", so a starter shader stands in for it" : ""}. ` +
+        "Your own shader stays in your original piece.",
+      blockId: PRIMARY_PASS_ID,
+    });
+  }
+
   // 3. Default-flow case — no primary shader and no module passes.
   //    Pick a default V3 shader based on artistTemplate so the artist
   //    sees *something* in the V3 preview rather than an empty stack.
@@ -183,25 +198,11 @@ function synthesizeShaderPasses(
     const artistTemplate = readString(artwork, "artistTemplate") ?? "static";
     const fallbackShaderId =
       V1_TEMPLATE_TO_DEFAULT_SHADER[artistTemplate] ?? V1_DEFAULT_SHADER_FALLBACK;
-    const hasCustomShaderHint =
-      readString(artwork, "userShaderSource") !== null
-      || readString(artwork, "userShaderName") !== null
-      || readString(artwork, "sharedShaderId") !== null;
-    if (hasCustomShaderHint) {
-      warnings.push({
-        code: "custom_shader_not_yet_converted",
-        message:
-          `This piece uses a custom or shared shader the converter doesn't yet translate. ` +
-          `It chose "${fallbackShaderId}" as a placeholder so the new panel has something to render. ` +
-          `Your shader is preserved in the previous-panel format — switch back any time to keep editing it as before.`,
-        blockId: PRIMARY_PASS_ID,
-      });
-    } else {
+    if (!hasCustomShader) {
       warnings.push({
         code: "default_flow_synthesis",
         message:
-          `The converter couldn't identify a shader on this piece, so it chose "${fallbackShaderId}" as a starting point ` +
-          `based on artistTemplate "${artistTemplate}". Replace it from the Composition section after the update.`,
+          "No shader was found on this piece, so a starter shader was added. Replace it from the Composition section after the update.",
         blockId: PRIMARY_PASS_ID,
       });
     }
@@ -215,6 +216,14 @@ function synthesizeShaderPasses(
 
   return passes;
 }
+
+/**
+ * A built-in shader's id without the file extension that older saves kept in it
+ * ("ghost-flora-column-artex-glsl"). The players look the id up as it is, so a
+ * suffixed one plays nothing.
+ */
+export const normalizeBuiltinShaderId = (id: string | null | undefined): string | null =>
+  id ? id.replace(/-(glsl|frag)$/, "") : null;
 
 function buildPrimaryPass(
   shaderState: Record<string, unknown>,
@@ -230,7 +239,7 @@ function buildPrimaryPass(
       } else {
         warnings.push({
           code: "non_numeric_shader_param",
-          message: `Shader param "${key}" was not a finite number on disk and is dropped.`,
+          message: `The shader setting "${key}" had no usable number, so it was left out.`,
           field: `projectData.shader.shaderParams.${key}`,
           blockId: PRIMARY_PASS_ID,
         });
@@ -264,14 +273,14 @@ function normalizeBlendMode(
       if (fallback) {
         warnings.push({
           code: "blend_mode_fallback",
-          message: `Blend mode "${raw}" isn't in V3's set; mapped to "${fallback}" — visual may drift.`,
+          message: `The blend mode "${raw}" isn't in the new format, so "${fallback}" is used. The piece may look a little different.`,
           blockId,
         });
         return fallback;
       }
       warnings.push({
         code: "unknown_blend_mode",
-        message: `Blend mode "${raw}" isn't recognised; defaulting to "normal".`,
+        message: `The blend mode "${raw}" isn't recognised, so "normal" is used.`,
         blockId,
       });
       return "normal";
@@ -290,7 +299,7 @@ function remapParams(
     if (typeof value !== "number" || !Number.isFinite(value)) {
       warnings.push({
         code: "non_numeric_module_param",
-        message: `Module param "${v1Key}" wasn't a finite number; dropped.`,
+        message: `The effect setting "${v1Key}" had no usable number, so it was left out.`,
         field: `params.${v1Key}`,
         blockId,
       });
@@ -302,16 +311,28 @@ function remapParams(
   return out;
 }
 
-function synthesizeGlobalParams(projectData: Record<string, unknown>): Record<string, number> {
-  const out: Record<string, number> = {};
+/**
+ * The saved strength is the shader's own control, so it carries over. The saved
+ * mix is not: it faded the finished shader over the artwork, which no V3 pass
+ * does. Writing it as the strength played pieces at half power (#8984).
+ */
+function synthesizeGlobalParams(
+  projectData: Record<string, unknown>,
+  passes: readonly ShaderPassConfig[],
+  warnings: SynthesisWarning[],
+): Record<string, number> {
   const shaderState = readObject(projectData, "shader");
-  if (shaderState) {
-    const shaderMix = shaderState.shaderMix;
-    if (typeof shaderMix === "number" && Number.isFinite(shaderMix)) {
-      out.effectStrength = shaderMix;
-    }
+  const mix = shaderState?.shaderMix;
+  if (typeof mix === "number" && mix < 1 && passes.some((pass) => pass.id === PRIMARY_PASS_ID)) {
+    warnings.push({
+      code: "shader_mix_not_carried",
+      message:
+        "The older format faded this piece's shader over the artwork. The new format shows the shader in full, so the piece may look stronger. Compare the preview with your piece before you update.",
+      blockId: PRIMARY_PASS_ID,
+    });
   }
-  return out;
+  const strength = shaderState?.shaderEffectStrength;
+  return typeof strength === "number" && Number.isFinite(strength) ? { effectStrength: strength } : {};
 }
 
 // ---------------------------------------------------------------------------
@@ -332,7 +353,7 @@ function synthesizeEvolutionRules(
   } else if (artistTemplate !== "static") {
     warnings.push({
       code: "unknown_artist_template",
-      message: `artistTemplate "${artistTemplate}" has no V3 evolution preset; skipped.`,
+      message: `The new format has no match for this piece's "${artistTemplate}" way of changing over time, so it was left out.`,
       field: "artwork.artistTemplate",
     });
   }
@@ -392,7 +413,7 @@ function synthesizeBehaviour(
     if (!mapping) {
       warnings.push({
         code: "unknown_v1_action",
-        message: `V1 action "${actionId}" has no V3 mapping; skipped.`,
+        message: `The interaction "${actionId}" isn't in the new format, so it was left out.`,
         field: `artwork.interactions.actionMappings[].id=${actionId}`,
       });
       continue;
@@ -472,7 +493,7 @@ function synthesizeGestureBindings(
       warnings.push({
         code: "unmapped_binding_signal",
         message:
-          `Binding "${raw.id}" uses signal source ${raw.sourceId}.${raw.signal} which has no V3 equivalent — skipped.`,
+          `The link "${raw.id}" listens to "${raw.signal}", which the new format doesn't offer, so it was left out.`,
         field: `artwork.interactions.continuousBindings[${raw.id}]`,
       });
       continue;

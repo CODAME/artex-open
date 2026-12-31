@@ -428,6 +428,8 @@ export type ArtexNotificationType =
   | "work_unkept_by_org"
   /** An org added this artist's work to one of its events, collections or programs (#8794). */
   | "work_added_by_org"
+  /** This artist has a public page and no profile photo, so photo-led lists leave them out. Sent once. */
+  | "profile_photo_missing"
   | "credit_proposal"
   | "credit_accepted"
   | "credit_amended"

@@ -7,7 +7,7 @@ export type {
   SynthesisWarning,
 } from "./synthesizeFromLegacy";
 
-export { synthesizeFromV2Shader } from "./synthesizeFromV2Shader";
+export { normalizeBuiltinShaderId, synthesizeFromV2Shader } from "./synthesizeFromV2Shader";
 export {
   synthesizeFromPlugin,
   synthesizeFromV2Html,
